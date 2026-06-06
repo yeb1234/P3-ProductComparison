@@ -264,12 +264,7 @@ def localize_product_name_for_supplement(name: str) -> str:
 
 
 def search_comparison(product_names: list[str]) -> dict:
-    """第 1 轮搜索：每个产品 4 个 query 并发
-    1. name + specifications（基础参数）
-    2. name + CPU
-    3. name + Geekbench 6
-    4. name + AnTuTu v11
-    """
+    """第 1 轮搜索：每个产品只搜 name + specifications"""
     import concurrent.futures
 
     client = get_tavily_client()
@@ -279,27 +274,25 @@ def search_comparison(product_names: list[str]) -> dict:
     names = [normalize_product_name(n) for n in product_names]
     SPEC_DOMAINS = ["gsmarena.com", "kimovil.com", "phonedb.net"]
 
-    def _do(query, label):
+    def _do(name):
         try:
-            r = client.search(query=query, max_results=5, search_depth="advanced",
-                              include_domains=SPEC_DOMAINS, include_raw_content=True)
+            r = client.search(
+                query=f"{name} specifications",
+                max_results=5,
+                search_depth="advanced",
+                include_domains=SPEC_DOMAINS,
+                include_raw_content=True,
+            )
             text = _format_results(r.get("results", []))
-            print(f"[Search] {label}: {len(text)} 字符")
+            print(f"[Search] 第1轮({name}, specifications): {len(text)} 字符")
             return text
         except Exception as e:
-            print(f"[Search] {label} 出错: {e}")
+            print(f"[Search] 第1轮({name}) 出错: {e}")
             return ""
 
     all_texts = []
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as executor:
-        futures = []
-        for name in names:
-            futures.append(executor.submit(_do, f"{name} specifications", f"第1轮({name}, specifications)"))
-            futures.append(executor.submit(_do, f"{name} CPU", f"第1轮({name}, CPU)"))
-            futures.append(executor.submit(_do, f"{name} Geekbench 6", f"第1轮({name}, Geekbench 6)"))
-            futures.append(executor.submit(_do, f"{name} AnTuTu v11", f"第1轮({name}, AnTuTu v11)"))
-
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as executor:
+        futures = [executor.submit(_do, name) for name in names]
         for future in concurrent.futures.as_completed(futures):
             try:
                 text = future.result()
