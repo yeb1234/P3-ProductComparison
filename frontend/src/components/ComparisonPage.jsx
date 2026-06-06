@@ -39,8 +39,9 @@ const MAX_PRODUCTS = 20; // 软上限，可调
 
 const SPEC_LABELS = {
   release_date: "发售时间",
-  cpu_model: "芯片",
-  chipset: "芯片",
+  cpu_model: "CPU",
+  chipset: "CPU",
+  gpu_model: "GPU",
   benchmark: "Geekbench 6",
   geekbench6: "Geekbench 6",
   antutu_score: "AnTuTu",

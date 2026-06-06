@@ -19,6 +19,7 @@ class Product(Base):
 
     # 处理器
     cpu_model = Column(String(200))          # 如 "A15 Bionic"
+    gpu_model = Column(String(200))          # 如 "Apple GPU 5核"
     cpu_cores = Column(String(50))           # 如 "6核"
     cpu_frequency = Column(String(100))      # 如 "3.23 GHz"
 
@@ -80,6 +81,7 @@ class Product(Base):
             "category": self.category,
             "aliases": json.loads(self.aliases) if self.aliases else [],
             "cpu_model": self.cpu_model,
+            "gpu_model": self.gpu_model,
             "cpu_cores": self.cpu_cores,
             "cpu_frequency": self.cpu_frequency,
             "geekbench6": self.geekbench6,

@@ -24,6 +24,7 @@ def init_db():
     from sqlalchemy import text
     new_columns = [
         ("geekbench6", "TEXT"),
+        ("gpu_model", "TEXT"),
         ("screen_brightness", "TEXT"),
         ("charging_wired", "TEXT"),
         ("charging_wireless", "TEXT"),

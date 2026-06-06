@@ -9,7 +9,6 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 
 from search import (
-    search_product_specs,
     search_comparison,
     search_missing_fields,
     search_product_missing_field_groups,
@@ -120,14 +119,15 @@ SYSTEM_PROMPT = """你是一个严谨的产品参数对比助手。
 **specs 参数顺序和 key（严格遵守，只输出纯数据，不要在值里重复 key 名）**：
 1. release_date
 2. cpu_model
-3. geekbench6（Geekbench 6 单核/多核，如 "2300/7800"）
-4. antutu_score（只写 v11 版本，如 "AnTuTu v11 1500000"；搜索结果中只有 v10 的话写"未查到"）
-5. dimensions（长×宽×厚，如 145.6×70.6×5.5mm）
-6. weight
-7. screen_size（尺寸+刷新率+分辨率）
-8. camera_specs（主摄/超广角/长焦/前置）
-9. battery
-10. charging（有线功率+无线功率）
+3. gpu_model
+4. geekbench6（Geekbench 6 单核/多核，如 "2300/7800"）
+5. antutu_score（只写 v11 版本，如 "AnTuTu v11 1500000"；搜索结果中只有 v10 的话写"未查到"）
+6. dimensions（长×宽×厚，如 145.6×70.6×5.5mm）
+7. weight
+8. screen_size（尺寸+刷新率+分辨率）
+9. camera_specs（主摄/超广角/长焦/前置）
+10. battery
+11. charging（有线+无线，有什么写什么）
 可选（最多加 2 个）：ram、storage。插在 charging 之后。不要加 price、os、防水等级等非参数项。
 
 ### pros_cons
@@ -254,7 +254,7 @@ FULL_SPEC_EXTRACT_PROMPT = """你是产品参数抽取器。从搜索文本中�
 产品：{product_name}
 
 需要提取的字段：
-release_date, cpu_model, geekbench6, antutu_score, dimensions, weight, screen_size, camera_specs, battery, charging, ram, storage
+release_date, cpu_model, gpu_model, geekbench6, antutu_score, dimensions, weight, screen_size, camera_specs, battery, charging, ram, storage
 
 搜索文本：
 {search_text}
@@ -263,6 +263,7 @@ release_date, cpu_model, geekbench6, antutu_score, dimensions, weight, screen_si
 {{
   "release_date": "2025年9月",
   "cpu_model": "A19 Pro",
+  "gpu_model": "Apple GPU 6核",
   "geekbench6": "3500/9800",
   "antutu_score": "AnTuTu v11 1800000",
   "dimensions": "160.2×76.6×8.3mm",
@@ -863,6 +864,7 @@ LEGACY_SPEC_KEYS = {
 SPEC_TO_DB_FIELDS = {
     "release_date": ["release_date"],
     "cpu_model": ["cpu_model"],
+    "gpu_model": ["gpu_model"],
     "geekbench6": ["geekbench6"],
     "antutu_score": ["antutu_score"],
     "dimensions": ["dimensions"],
@@ -879,7 +881,8 @@ SPEC_TO_DB_FIELDS = {
 
 SPEC_VALUE_ALIASES = {
     "release_date": ["release_date", "发售时间", "发布日期"],
-    "cpu_model": ["cpu_model", "chipset", "芯片", "处理器"],
+    "cpu_model": ["cpu_model", "chipset", "芯片", "处理器", "CPU"],
+    "gpu_model": ["gpu_model", "GPU", "gpu", "显卡"],
     "geekbench6": ["geekbench6", "benchmark", "Benchmark", "Geekbench 6", "跑分"],
     "antutu_score": ["antutu_score", "antutu", "安兔兔", "AnTuTu"],
     "dimensions": ["dimensions", "手机尺寸", "尺寸"],
@@ -897,6 +900,7 @@ SPEC_VALUE_ALIASES = {
 SPEC_ORDER = [
     "release_date",
     "cpu_model",
+    "gpu_model",
     "geekbench6",
     "antutu_score",
     "dimensions",

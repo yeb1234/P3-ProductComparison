@@ -140,19 +140,21 @@ ABBREV_TO_FULLNAME = [
     (_re.compile(r'^pixel\s*(\d+)$', _re.I), r"Google Pixel \1"),
 ]
 
+# 补搜用：字段→搜索词（简洁，不加修饰）
 FIELD_TO_CN_SEARCH_TERM = {
-    "release_date": "发布时间 上市时间 发售日期",
-    "cpu_model": "处理器 芯片型号",
-    "geekbench6": "Geekbench 6 单核 多核 分数",
-    "antutu_score": "安兔兔 v11 跑分 分数",
-    "dimensions": "机身尺寸 长 宽 厚 毫米",
-    "weight": "重量 克",
-    "screen_size": "屏幕尺寸 刷新率 分辨率 面板类型",
-    "camera_specs": "后置摄像头 前置摄像头 像素 光圈",
-    "battery": "电池容量 毫安时 mAh",
-    "charging": "充电功率 有线充电 无线充电",
-    "ram": "运行内存 LPDDR",
-    "storage": "存储容量 UFS",
+    "release_date": "发布时间",
+    "cpu_model": "CPU",
+    "gpu_model": "GPU",
+    "geekbench6": "Geekbench 6",
+    "antutu_score": "安兔兔 v11",
+    "dimensions": "尺寸",
+    "weight": "重量",
+    "screen_size": "屏幕",
+    "camera_specs": "摄像头",
+    "battery": "电池",
+    "charging": "充电",
+    "ram": "内存",
+    "storage": "存储",
 }
 
 
@@ -261,80 +263,13 @@ def localize_product_name_for_supplement(name: str) -> str:
     return localized.replace(" ", "")
 
 
-def _supplement_search_term(canonical: str, use_chinese: bool) -> str:
-    if use_chinese:
-        return FIELD_TO_CN_SEARCH_TERM.get(canonical, FIELD_TO_SEARCH_TERM.get(canonical, canonical))
-    return FIELD_TO_SEARCH_TERM.get(canonical, canonical)
-
-
-def search_product_specs(product_name: str) -> dict:
-    """1+轮搜索：先一把抓参数 + 跑分，缺跑分再追加一轮"""
-    client = get_tavily_client()
-    if not client:
-        return {
-            "product_name": product_name,
-            "specs_results": "",
-            "benchmark_results": "",
-            "success": False,
-            "error": "Tavily API Key 未配置",
-        }
-
-    search_name = normalize_product_name(product_name)
-
-    # ── 基础参数搜索 ──
-    try:
-        r = client.search(
-            query=f"{search_name} specifications release date chipset dimensions weight display camera battery charging RAM storage",
-            max_results=5,
-            search_depth="advanced",
-            include_raw_content=True,
-        )
-        specs_text = _format_results(r.get("results", []))
-    except Exception as e:
-        print(f"[Search] 搜索出错: {e}")
-        specs_text = ""
-
-    # ── Geekbench 6 专搜 ──
-    try:
-        r1 = client.search(
-            query=f"{search_name} Geekbench 6 single core multi core score",
-            max_results=3,
-            search_depth="advanced",
-            include_raw_content=True,
-        )
-        geekbench_text = _format_results(r1.get("results", []))
-        print(f"[Search] Geekbench 6 补漏: {len(geekbench_text)} 字符")
-    except Exception as e:
-        print(f"[Search] Geekbench 6 补漏出错: {e}")
-        geekbench_text = ""
-
-    # ── AnTuTu v11 专搜 ──
-    antutu_text = ""
-    try:
-        r2 = client.search(
-            query=f"{search_name} AnTuTu v11 score",
-            max_results=3,
-            search_depth="advanced",
-            include_raw_content=True,
-        )
-        antutu_text = _format_results(r2.get("results", []))
-        print(f"[Search] AnTuTu v11 补漏: {len(antutu_text)} 字符")
-    except Exception as e:
-        print(f"[Search] AnTuTu v11 补漏出错: {e}")
-
-    benchmark_text = geekbench_text + "\n\n" + antutu_text
-
-    return {
-        "product_name": product_name,
-        "specs_results": specs_text,
-        "benchmark_results": benchmark_text or specs_text,
-        "success": bool(specs_text),
-        "error": None,
-    }
-
-
 def search_comparison(product_names: list[str]) -> dict:
-    """第 1 轮搜索：并发搜索所有产品的 spec 和跑分"""
+    """第 1 轮搜索：每个产品 4 个 query 并发
+    1. name + specifications（基础参数）
+    2. name + CPU
+    3. name + Geekbench 6
+    4. name + AnTuTu v11
+    """
     import concurrent.futures
 
     client = get_tavily_client()
@@ -344,91 +279,53 @@ def search_comparison(product_names: list[str]) -> dict:
     names = [normalize_product_name(n) for n in product_names]
     SPEC_DOMAINS = ["gsmarena.com", "kimovil.com", "phonedb.net"]
 
-    def _search_spec(name: str) -> str:
-        """搜基础参数：发布时间、芯片、尺寸、重量、屏幕、摄像头、电池、充电、内存、存储"""
+    def _do(query, label):
         try:
-            r = client.search(
-                query=f"{name} specifications release date chipset dimensions weight display camera battery charging RAM storage",
-                max_results=5,
-                search_depth="advanced",
-                include_domains=SPEC_DOMAINS,
-                include_raw_content=True,
-            )
+            r = client.search(query=query, max_results=5, search_depth="advanced",
+                              include_domains=SPEC_DOMAINS, include_raw_content=True)
             text = _format_results(r.get("results", []))
-            print(f"[Search] 第1轮({name}, 基础参数): {len(text)} 字符")
+            print(f"[Search] {label}: {len(text)} 字符")
             return text
         except Exception as e:
-            print(f"[Search] 第1轮({name})出错: {e}")
-            return ""
-
-    def _search_geekbench(name: str) -> str:
-        """专搜 Geekbench 6 跑分"""
-        try:
-            r = client.search(
-                query=f"{name} Geekbench 6 single core multi core score",
-                max_results=3,
-                search_depth="advanced",
-                include_raw_content=True,
-            )
-            text = _format_results(r.get("results", []))
-            print(f"[Search] 第1轮({name}, Geekbench 6): {len(text)} 字符")
-            return text
-        except Exception as e:
-            print(f"[Search] 第1轮({name}, Geekbench 6)出错: {e}")
-            return ""
-
-    def _search_antutu(name: str) -> str:
-        """专搜 AnTuTu v11 跑分"""
-        try:
-            r = client.search(
-                query=f"{name} AnTuTu v11 score",
-                max_results=3,
-                search_depth="advanced",
-                include_raw_content=True,
-            )
-            text = _format_results(r.get("results", []))
-            print(f"[Search] 第1轮({name}, AnTuTu v11): {len(text)} 字符")
-            return text
-        except Exception as e:
-            print(f"[Search] 第1轮({name}, AnTuTu v11)出错: {e}")
+            print(f"[Search] {label} 出错: {e}")
             return ""
 
     all_texts = []
 
-    # ── 并发：每个产品 3 个搜索（基础参数 + Geekbench + AnTuTu）同时发起 ──
-    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as executor:
-        all_futures = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as executor:
+        futures = []
         for name in names:
-            all_futures.append(executor.submit(_search_spec, name))
-            all_futures.append(executor.submit(_search_geekbench, name))
-            all_futures.append(executor.submit(_search_antutu, name))
+            futures.append(executor.submit(_do, f"{name} specifications", f"第1轮({name}, specifications)"))
+            futures.append(executor.submit(_do, f"{name} CPU", f"第1轮({name}, CPU)"))
+            futures.append(executor.submit(_do, f"{name} Geekbench 6", f"第1轮({name}, Geekbench 6)"))
+            futures.append(executor.submit(_do, f"{name} AnTuTu v11", f"第1轮({name}, AnTuTu v11)"))
 
-        for future in concurrent.futures.as_completed(all_futures):
+        for future in concurrent.futures.as_completed(futures):
             try:
                 text = future.result()
                 if text:
                     all_texts.append(text)
-            except Exception as e:
-                print(f"[Search] 并发搜索异常: {e}")
+            except Exception:
+                pass
 
     combined_text = "\n\n".join(t for t in all_texts if t)
     return {"success": bool(combined_text), "text": combined_text, "error": None}
 
 
-# Canonical spec field → precise English search phrase
 FIELD_TO_SEARCH_TERM = {
     "release_date": "release date",
-    "cpu_model": "chipset processor",
-    "geekbench6": "Geekbench 6 single core multi core score",
-    "antutu_score": "AnTuTu v11 score",
-    "dimensions": "dimensions mm height width thickness",
-    "weight": "weight grams",
-    "screen_size": "display size refresh rate resolution panel type",
-    "camera_specs": "main camera front camera megapixel aperture",
-    "battery": "battery capacity mAh",
-    "charging": "charging speed wired wireless watt",
-    "ram": "RAM LPDDR",
-    "storage": "storage UFS",
+    "cpu_model": "CPU",
+    "gpu_model": "GPU",
+    "geekbench6": "Geekbench 6",
+    "antutu_score": "AnTuTu v11",
+    "dimensions": "dimensions",
+    "weight": "weight",
+    "screen_size": "screen",
+    "camera_specs": "camera",
+    "battery": "battery",
+    "charging": "charging",
+    "ram": "RAM",
+    "storage": "storage",
 }
 
 LEGACY_FIELD_KEYS = {
@@ -457,15 +354,25 @@ LEGACY_FIELD_KEYS = {
 }
 
 
-# 需要单独专搜的跑分字段，不参与拼词
-BENCHMARK_FIELDS = {"geekbench6", "antutu_score"}
+# 需要单独专搜的字段，不参与拼词（每个产品单独搜一次）
+SINGLE_SEARCH_FIELDS = {"geekbench6", "antutu_score", "cpu_model", "gpu_model"}
+
+
+def _build_supplement_query(product_name: str, fields: list[str]) -> str:
+    """构建补搜 query：产品名 + 字段搜索词，简洁拼接。"""
+    use_chinese = is_chinese_brand_product(product_name)
+    search_name = localize_product_name_for_supplement(product_name) if use_chinese else normalize_product_name(product_name)
+    terms = []
+    for f in fields:
+        term = FIELD_TO_CN_SEARCH_TERM.get(f) if use_chinese else FIELD_TO_SEARCH_TERM.get(f, f)
+        terms.append(term)
+    return f"{search_name} {' '.join(terms)}"
 
 
 def search_missing_fields(product_names: list[str], missing_fields: list[str]) -> dict:
-    """补查缺失字段策略（并发）：
-    - Geekbench 6 / AnTuTu 各自单独一轮专搜
-    - 其余字段每 3 个拼一个 query
-    - 所有搜索并发执行
+    """补查缺失字段（并发）：
+    - geekbench6 / antutu / cpu / gpu：每个字段×每个产品单独搜
+    - 其余字段：每 3 个一组拼一个 query × 每个产品
     """
     import concurrent.futures
 
@@ -480,36 +387,29 @@ def search_missing_fields(product_names: list[str], missing_fields: list[str]) -
         if canonical not in canonical_fields:
             canonical_fields.append(canonical)
 
-    # 分离跑分字段和普通字段
-    benchmark_fields = [f for f in canonical_fields if f in BENCHMARK_FIELDS]
-    normal_fields = [f for f in canonical_fields if f not in BENCHMARK_FIELDS]
+    # 分离单独搜和拼词搜
+    single_fields = [f for f in canonical_fields if f in SINGLE_SEARCH_FIELDS]
+    group_fields = [f for f in canonical_fields if f not in SINGLE_SEARCH_FIELDS]
 
-    # 构建所有搜索任务
     tasks = []
 
-    # 跑分字段：每个字段×每个产品
-    for bf in benchmark_fields:
-        for original_name in product_names:
-            use_chinese = is_chinese_brand_product(original_name)
-            search_name = localize_product_name_for_supplement(original_name) if use_chinese else normalize_product_name(original_name)
-            term = _supplement_search_term(bf, use_chinese)
-            suffix = "" if use_chinese else " specifications"
-            query = f"{search_name} {term}{suffix}"
-            tasks.append((query, f"跑分专搜({search_name}, {bf})"))
+    # 单独搜的字段：每个字段×每个产品
+    for field in single_fields:
+        for name in product_names:
+            query = _build_supplement_query(name, [field])
+            tasks.append((query, f"补搜({name}, {field})"))
 
-    # 普通字段：每 3 个拼词×每个产品
-    for i in range(0, len(normal_fields), 3):
-        chunk = normal_fields[i:i + 3]
-        for original_name in product_names:
-            use_chinese = is_chinese_brand_product(original_name)
-            search_name = localize_product_name_for_supplement(original_name) if use_chinese else normalize_product_name(original_name)
-            terms = " ".join(_supplement_search_term(f, use_chinese) for f in chunk)
-            suffix = "" if use_chinese else " specifications"
-            query = f"{search_name} {terms}{suffix}"
-            tasks.append((query, f"拼词补查({search_name}, {chunk})"))
+    # 拼词搜的字段：每 3 个一组×每个产品
+    for i in range(0, len(group_fields), 3):
+        chunk = group_fields[i:i + 3]
+        for name in product_names:
+            query = _build_supplement_query(name, chunk)
+            tasks.append((query, f"补搜({name}, {chunk})"))
 
-    # 并发执行所有搜索
-    def _do_search(task):
+    if not tasks:
+        return {"success": False, "text": "", "error": None}
+
+    def _do(task):
         query, label = task
         try:
             r = client.search(query=query, max_results=5, search_depth="advanced", include_raw_content=True)
@@ -522,7 +422,7 @@ def search_missing_fields(product_names: list[str], missing_fields: list[str]) -
 
     all_texts = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-        futures = [executor.submit(_do_search, task) for task in tasks]
+        futures = [executor.submit(_do, task) for task in tasks]
         for future in concurrent.futures.as_completed(futures):
             try:
                 text = future.result()
@@ -536,10 +436,10 @@ def search_missing_fields(product_names: list[str], missing_fields: list[str]) -
 
 
 def search_product_missing_field_groups(product_missing_fields: dict[str, list[str]]) -> dict:
-    """数据库缺口预补搜（并发）：
-    - Geekbench 6 / AnTuTu 各自单独专搜
-    - 其余字段每 3 个拼一个 query
-    - 所有搜索并发执行
+    """数据库缺口补搜（并发）：
+    - geekbench6 / antutu / cpu / gpu：每个字段单独搜
+    - 其余字段：每 3 个一组拼一个 query
+    - 所有产品一视同仁，全部并发
     """
     import concurrent.futures
 
@@ -547,41 +447,36 @@ def search_product_missing_field_groups(product_missing_fields: dict[str, list[s
     if not client:
         return {"success": False, "error": "Tavily API Key 未配置", "text": ""}
 
-    # 构建所有搜索任务：(query, product_name, label)
-    tasks = []
+    tasks = []  # (query, product_name, label)
+
     for product_name, fields in product_missing_fields.items():
-        use_chinese = is_chinese_brand_product(product_name)
-        search_name = localize_product_name_for_supplement(product_name) if use_chinese else normalize_product_name(product_name)
-        search_terms = []
+        canonical_fields = []
         for field in fields:
             canonical = LEGACY_FIELD_KEYS.get(field, field)
-            if canonical not in search_terms:
-                search_terms.append(canonical)
+            if canonical not in canonical_fields:
+                canonical_fields.append(canonical)
 
-        benchmark_terms = [f for f in search_terms if f in BENCHMARK_FIELDS]
-        normal_terms = [f for f in search_terms if f not in BENCHMARK_FIELDS]
+        single = [f for f in canonical_fields if f in SINGLE_SEARCH_FIELDS]
+        group = [f for f in canonical_fields if f not in SINGLE_SEARCH_FIELDS]
 
-        for bf in benchmark_terms:
-            term = _supplement_search_term(bf, use_chinese)
-            suffix = "" if use_chinese else " specifications"
-            query = f"{search_name} {term}{suffix}"
-            tasks.append((query, product_name, f"缺口跑分({search_name}, {bf})"))
+        for field in single:
+            query = _build_supplement_query(product_name, [field])
+            tasks.append((query, product_name, f"缺口({product_name}, {field})"))
 
-        for i in range(0, len(normal_terms), 3):
-            chunk = normal_terms[i:i + 3]
-            terms = " ".join(_supplement_search_term(field, use_chinese) for field in chunk)
-            suffix = "" if use_chinese else " specifications"
-            query = f"{search_name} {terms}{suffix}"
-            tasks.append((query, product_name, f"缺口拼词({search_name}, {chunk})"))
+        for i in range(0, len(group), 3):
+            chunk = group[i:i + 3]
+            query = _build_supplement_query(product_name, chunk)
+            tasks.append((query, product_name, f"缺口({product_name}, {chunk})"))
 
-    # 并发执行
-    def _do_search(task):
+    if not tasks:
+        return {"success": False, "text": "", "by_product": {}, "error": None}
+
+    def _do(task):
         query, product_name, label = task
         try:
             r = client.search(query=query, max_results=5, search_depth="advanced", include_raw_content=True)
             text = _format_results(r.get("results", []))
-            lang = "中文" if is_chinese_brand_product(product_name) else "英文"
-            print(f"[Search] {label}, {lang}: {len(text)} 字符")
+            print(f"[Search] {label}: {len(text)} 字符")
             return (product_name, text)
         except Exception as e:
             print(f"[Search] {label} 出错: {e}")
@@ -591,7 +486,7 @@ def search_product_missing_field_groups(product_missing_fields: dict[str, list[s
     by_product_texts = {name: [] for name in product_missing_fields}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-        futures = [executor.submit(_do_search, task) for task in tasks]
+        futures = [executor.submit(_do, task) for task in tasks]
         for future in concurrent.futures.as_completed(futures):
             try:
                 product_name, text = future.result()
