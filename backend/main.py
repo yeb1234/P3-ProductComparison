@@ -23,6 +23,7 @@ from database import (
     search_products,
     get_comparison_history,
     get_product_benchmark,
+    update_product_field,
 )
 
 
@@ -51,6 +52,11 @@ app.add_middleware(
 
 
 # ========== 请求/响应模型 ==========
+
+class FieldUpdateRequest(BaseModel):
+    field: str
+    value: str
+
 
 class ChatRequest(BaseModel):
     message: str
@@ -107,6 +113,15 @@ async def api_get_product(name: str):
     if not product:
         raise HTTPException(status_code=404, detail=f"未找到产品: {name}")
     return product
+
+
+@app.put("/api/products/{name}/field")
+async def api_update_field(name: str, req: FieldUpdateRequest):
+    """更新产品的单个字段（手动纠正）"""
+    result = update_product_field(name, req.field, req.value)
+    if not result:
+        raise HTTPException(status_code=404, detail=f"未找到产品或字段无效: {name}.{req.field}")
+    return result
 
 
 @app.get("/api/benchmark/{name}")

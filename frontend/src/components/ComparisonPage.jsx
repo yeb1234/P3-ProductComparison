@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Loader2, Zap, RotateCcw, Clock, ChevronDown, ChevronUp, ArrowLeft, Home, RefreshCw } from "lucide-react";
-import { sendChat, getComparisonHistory } from "../services/api";
+import { sendChat, getComparisonHistory, updateProductField } from "../services/api";
 
 // 多产品配色方案
 // 向后兼容的 ACCENT 常量（用于 history 等只需要前 4 个颜色的地方）
@@ -358,7 +358,7 @@ function ComparisonResult({ result, onReset, onRefresh, onBack, fromHistory }) {
   const {
     product_names = [],
     overview = {},
-    specs = [],
+    specs: initialSpecs = [],
     pros_cons = {},
     scores = [],
     verdict = {},
@@ -367,6 +367,62 @@ function ComparisonResult({ result, onReset, onRefresh, onBack, fromHistory }) {
 
   const count = product_names.length;
   const productKeys = getProductKeys(count);
+
+  // specs 移入本地 state，支持编辑
+  const [specs, setSpecs] = useState(initialSpecs);
+  const [editCell, setEditCell] = useState(null); // { rowIdx, key }
+  const [editValue, setEditValue] = useState("");
+  const editRef = useRef(null);
+
+  // 编辑时自动聚焦
+  useEffect(() => {
+    if (editCell && editRef.current) {
+      editRef.current.focus();
+      editRef.current.select();
+    }
+  }, [editCell]);
+
+  const handleCellDoubleClick = (rowIdx, key, currentValue) => {
+    if (key === "label" || key === "pros" || key === "cons") return;
+    setEditCell({ rowIdx, key });
+    setEditValue(currentValue === "未查到" ? "" : currentValue || "");
+  };
+
+  const handleEditSave = async () => {
+    if (!editCell) return;
+    const { rowIdx, key } = editCell;
+    const spec = specs[rowIdx];
+    const specKey = spec.key;
+    const productName = product_names[productKeys.indexOf(key)];
+    const value = editValue.trim();
+
+    // 更新本地 state
+    setSpecs(prev => {
+      const next = [...prev];
+      next[rowIdx] = { ...next[rowIdx], [key]: value || "未查到" };
+      return next;
+    });
+    setEditCell(null);
+
+    // 保存到后端
+    if (productName && specKey && value) {
+      try {
+        await updateProductField(productName, specKey, value);
+        console.log(`[Edit] 已保存: ${productName}.${specKey} = ${value}`);
+      } catch (err) {
+        console.error("[Edit] 保存失败:", err.message);
+      }
+    }
+  };
+
+  const handleEditKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleEditSave();
+    } else if (e.key === "Escape") {
+      setEditCell(null);
+    }
+  };
 
   return (
     <>
@@ -430,12 +486,26 @@ function ComparisonResult({ result, onReset, onRefresh, onBack, fromHistory }) {
                   {productKeys.map((key, i) => {
                     const val = spec[key] || "未查到";
                     const isWinner = spec.winner === key;
+                    const isEditing = editCell?.rowIdx === idx && editCell?.key === key;
                     return (
                       <td
                         key={key}
-                        className={isWinner ? `win win-${key}` : ""}
+                        className={`${isWinner ? `win win-${key}` : ""} ${isEditing ? "editing" : ""}`}
+                        onDoubleClick={() => handleCellDoubleClick(idx, key, spec[key])}
+                        title="双击编辑"
                       >
-                        {val}
+                        {isEditing ? (
+                          <input
+                            ref={editRef}
+                            className="cell-edit-input"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onBlur={handleEditSave}
+                            onKeyDown={handleEditKeyDown}
+                          />
+                        ) : (
+                          val
+                        )}
                       </td>
                     );
                   })}

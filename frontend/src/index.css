@@ -479,6 +479,34 @@ body {
 .win-c { color: var(--accent-c); }
 .win-d { color: var(--accent-d); }
 
+/* ── CELL EDIT ── */
+.cmp-table td {
+  cursor: default;
+  transition: background 0.15s;
+}
+.cmp-table td:not(:first-child) {
+  cursor: pointer;
+}
+.cmp-table td:not(:first-child):hover {
+  background: var(--bg-raised);
+}
+.cmp-table td.editing {
+  padding: 2px 4px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1.5px var(--accent-a);
+  border-radius: 4px;
+}
+.cell-edit-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  padding: 4px 6px;
+  outline: none;
+}
+
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag { font-size: 10px; padding: 2px 7px; border-radius: 100px; font-weight: 500; }
 .tag-pro { background: var(--tag-pro-bg); color: var(--tag-pro-c); border: 0.5px solid var(--tag-pro-bd); }

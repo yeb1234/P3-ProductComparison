@@ -106,6 +106,27 @@ def detect_brand(text: str) -> Optional[str]:
 
 # ========== Product CRUD ==========
 
+def update_product_field(product_name: str, field: str, value: str) -> Optional[dict]:
+    """更新产品的单个字段（用户手动纠正用）"""
+    # 验证字段合法
+    valid_columns = {c.name for c in Product.__table__.columns}
+    if field not in valid_columns:
+        return None
+
+    db = get_db()
+    try:
+        product = db.query(Product).filter(Product.name == product_name).first()
+        if not product:
+            return None
+        setattr(product, field, value)
+        db.commit()
+        db.refresh(product)
+        print(f"[DB] 手动纠正: {product_name}.{field} = {value}")
+        return product.to_dict()
+    finally:
+        db.close()
+
+
 def create_or_update_product(data: dict) -> Product:
     """创建或更新产品（按 name 匹配）"""
     db = get_db()

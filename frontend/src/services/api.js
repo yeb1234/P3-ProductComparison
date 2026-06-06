@@ -68,6 +68,22 @@ export async function getBenchmark(name) {
 }
 
 /**
+ * 更新产品的单个字段（手动纠正）
+ */
+export async function updateProductField(productName, field, value) {
+  const res = await fetch(`${API_BASE}/products/${encodeURIComponent(productName)}/field`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ field, value }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `更新失败: ${res.status}`);
+  }
+  return res.json();
+}
+
+/**
  * 查询对比历史
  */
 export async function getComparisonHistory(limit = 20) {
