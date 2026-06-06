@@ -4,12 +4,13 @@
 
 ## 核心功能
 
-- 输入 2-4 个产品名称，自动搜索并生成结构化对比
-- 参数表：发售时间、芯片、Geekbench 6、AnTuTu、手机尺寸、重量、屏幕、摄像头、电池、充电、内存、存储
+- 输入 2-20 个产品名称，自动搜索并生成结构化对比
+- 参数表：发售时间、CPU、GPU、Geekbench 6、AnTuTu v11、尺寸、重量、屏幕、摄像头、电池、充电、内存、存储
 - 维度评分（性能/拍照/续航/便携性/屏幕，0-100）
-- AI 综合评价 + 购买建议
-- 对比结果自动存入 SQLite，相同产品二次查询 38ms 命中
+- AI 综合评价（500-1000 字详细分析）+ 购买建议
+- 对比结果自动存入 SQLite，相同产品二次查询秒级命中
 - 浅色/深色主题切换
+- 品牌智能识别（中英文品牌名 + 型号前缀 + 缩写展开 + LLM 兜底）
 - MCP Server（9 个工具）供 P4 电商调用
 
 ## 快速启动
@@ -51,10 +52,74 @@ npm run dev
 |---|------|
 | 前端 | React 19 + Vite 6 + TailwindCSS 4 |
 | 后端 | Python FastAPI + LangChain |
-| 搜索 | Tavily Search API（1-2 轮智能补漏） |
+| 搜索 | Tavily Search API（简化多轮搜索） |
 | LLM | DeepSeek V4 Flash（SenseNova） |
 | 数据库 | SQLite + SQLAlchemy |
 | MCP | Python MCP SDK（FastMCP） |
+
+## 搜索逻辑
+
+### 整体流程
+
+```
+用户输入产品名
+    ↓
+品牌识别 + 规范化（中英文映射、缩写展开、LLM 兜底）
+    ↓
+查缓存 → 命中直接返回
+    ↓
+第 1 轮：每个产品搜 1 次 "{name} specifications"（并发）
+    ↓
+LLM 预提取：逐产品从搜索结果中提取全量参数入库（并发）
+    ↓
+对比 LLM：生成结构化 JSON
+    ↓
+有空缺？→ 补搜：
+  - 缺 Geekbench 6 → "{name} Geekbench 6"（通常带 CPU 信息）
+  - 缺 AnTuTu v11 → "{name} AnTuTu v11"（通常带 CPU 信息）
+  - 其余字段 → 每 3 个一组拼 "{name} 重量 屏幕 电池"
+    ↓
+搜完再生成 LLM → 还有空缺继续补 → 没了就结束
+    ↓
+结果入库
+```
+
+### 搜索词（每个字段一个关键词，不啰嗦）
+
+| 字段 | 英文搜索词 | 中文搜索词 |
+|------|-----------|-----------|
+| release_date | release date | 发布时间 |
+| cpu_model | CPU | CPU |
+| gpu_model | GPU | GPU |
+| geekbench6 | Geekbench 6 | Geekbench 6 |
+| antutu_score | AnTuTu v11 | 安兔兔 v11 |
+| dimensions | dimensions | 尺寸 |
+| weight | weight | 重量 |
+| screen_size | screen | 屏幕 |
+| camera_specs | camera | 摄像头 |
+| battery | battery | 电池 |
+| charging | charging | 充电 |
+| ram | RAM | 内存 |
+| storage | storage | 存储 |
+
+### 补搜策略
+
+- **单独搜**：Geekbench 6、AnTuTu v11（搜索结果通常会顺带包含 CPU/GPU 信息）
+- **拼词搜**：其余字段每 3 个一组，`"{name} 重量 屏幕 电池"`
+- **并发执行**：所有 Tavily 搜索和 LLM 预提取均并发
+
+### 品牌识别
+
+三级识别，最后一级 LLM 兜底：
+
+1. **显式品牌名**：中英文品牌映射（26 个品牌）
+2. **型号前缀**：正则匹配（iPhone、Galaxy、Find X、Mate、Pixel 等）
+3. **缩写展开**：`16pro` → `iPhone 16 Pro`，`s25u` → `Samsung Galaxy S25 Ultra`
+4. **LLM 兜底**：以上都识别不了时调 LLM 规范化
+
+### AnTuTu 版本
+
+只提取 v11 版本的分数，v10 及更早版本丢弃不入库。
 
 ## 项目结构
 
@@ -66,8 +131,8 @@ P3June/
 ├── backend/
 │   ├── main.py             # FastAPI 入口 (8001)
 │   ├── chat.py             # LangChain 对话链 + JSON 生成
-│   ├── search.py           # Tavily 搜索（对比+智能补漏）
-│   ├── database.py         # SQLite CRUD + 扩展查询
+│   ├── search.py           # Tavily 搜索（简化多轮）
+│   ├── database.py         # SQLite CRUD + 品牌识别
 │   ├── models.py           # Product + Comparison 表
 │   ├── mcp_server.py       # MCP Server (9 个工具)
 │   └── requirements.txt
