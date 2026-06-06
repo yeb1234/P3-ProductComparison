@@ -1,9 +1,9 @@
 """MCP Server - P3 产品对比数据源（P4 电商专用）
 
-9 个工具覆盖 P4 电商全场景：
+工具覆盖 P4 电商全场景：
 - 商品详情、对比结果、搜索、品牌列表
-- 预算筛选、跑分排行、替代推荐、热门对比
-- 触发新对比（P4 不用自己做搜索和 LLM）
+- 跑分排行、替代推荐、热门对比
+- 多产品实时对比（P4 不用自己做搜索和 LLM）
 """
 
 import json
@@ -39,6 +39,7 @@ mcp = FastMCP(
         "产品对比数据库，供电商助手使用。\n"
         "用户问单产品参数 → query_product\n"
         "用户问 A 和 B 哪个好 → 先用 get_comparison 查缓存，没有则调 create_comparison 实时生成\n"
+        "用户问多个产品对比 → create_comparison（支持 2-20 个产品）\n"
         "用户搜产品 → search_products\n"
         "用户问某品牌有什么 → list_by_brand\n"
         "用户说预算 3000 以内 → list_by_budget\n"
@@ -57,7 +58,7 @@ mcp = FastMCP(
 def query_product(name: str) -> str:
     """查询单个产品的完整参数。
 
-    返回芯片、Geekbench 6 跑分、AnTuTu、屏幕、摄像头、电池、充电、
+    返回 CPU、GPU、Geekbench 6 跑分、AnTuTu v11、屏幕、摄像头、电池、充电、
     尺寸、重量、发售时间等参数。支持模糊匹配（"苹果14"="iPhone 14"）。
 
     Args:
@@ -75,7 +76,8 @@ def query_product(name: str) -> str:
         "名称": product.get("name"),
         "品牌": product.get("brand"),
         "发售时间": product.get("release_date"),
-        "处理器": product.get("cpu_model"),
+        "CPU": product.get("cpu_model"),
+        "GPU": product.get("gpu_model"),
         "Geekbench 6": product.get("geekbench6") or _fmt_gb6(product),
         "AnTuTu": _fmt_antutu(product),
         "内存": product.get("ram"),
@@ -87,31 +89,28 @@ def query_product(name: str) -> str:
         "充电": product.get("charging"),
         "重量": product.get("weight"),
         "尺寸": product.get("dimensions"),
-        "操作系统": product.get("os"),
     })
 
 
 @mcp.tool()
-def get_comparison(product_a: str, product_b: str) -> str:
-    """查询两个产品的对比结果（含 AI 综合评价）。
+def get_comparison(product_names: list[str]) -> str:
+    """查询多个产品的对比结果（含 AI 综合评价）。
 
-    从数据库中查找已有的结构化对比数据，包含：
-    - 产品概览（名称、核心参数 chips）
-    - 参数对比表（芯片、跑分、尺寸、屏幕、摄像头、电池等，胜者高亮）
-    - 优缺点分析
-    - 维度评分（性能、拍照、续航、便携性、屏幕，0-100 分）
-    - AI 综合评价文本 + 购买建议
+    从数据库中查找已有的结构化对比数据，支持 2-20 个产品。
+    包含参数对比表、优缺点、维度评分、AI 综合评价。
 
     Args:
-        product_a: 产品 A 名称，如 "iPhone 16"
-        product_b: 产品 B 名称，如 "小米15"
+        product_names: 产品名称列表，如 ["iPhone 16", "小米15"] 或 ["iPhone 16", "小米15", "华为Mate 70"]
     """
-    cached = find_cached_comparison([product_a, product_b])
+    if len(product_names) < 2:
+        return _json({"错误": "至少需要 2 个产品进行对比"})
+
+    cached = find_cached_comparison(product_names)
 
     # 模糊匹配
-    if not cached:
-        a_hits = search_products(product_a)[:3]
-        b_hits = search_products(product_b)[:3]
+    if not cached and len(product_names) == 2:
+        a_hits = search_products(product_names[0])[:3]
+        b_hits = search_products(product_names[1])[:3]
         for a in a_hits:
             for b in b_hits:
                 cached = find_cached_comparison([a["name"], b["name"]])
@@ -122,29 +121,33 @@ def get_comparison(product_a: str, product_b: str) -> str:
 
     if not cached:
         return _json({
-            "错误": f"未找到 '{product_a}' 与 '{product_b}' 的对比记录",
-            "建议": "请先在 P3 网页端进行对比，数据会自动入库",
+            "错误": f"未找到 {' vs '.join(product_names)} 的对比记录",
+            "建议": "请先在 P3 网页端进行对比，或调用 create_comparison 实时生成",
         })
 
     return _json(cached.get("result", {}))
 
 
 @mcp.tool()
-def create_comparison(product_a: str, product_b: str) -> str:
-    """实时生成两个产品的对比结果。
+def create_comparison(product_names: list[str]) -> str:
+    """实时生成多个产品的对比结果。
 
-    当 get_comparison 查不到缓存时调用此工具。P3 会：
-    1. 用 Tavily 搜索两个产品的最新参数和跑分
+    支持 2-20 个产品。P3 会：
+    1. 用 Tavily 搜索每个产品的最新参数和跑分
     2. 用 DeepSeek V4 生成结构化对比（参数表 + 评分 + AI 综合评价）
     3. 结果自动存入数据库，下次直接 get_comparison 秒出
 
-    整个流程约 10-20 秒，请耐心等待。
+    整个流程约 30-60 秒，请耐心等待。
 
     Args:
-        product_a: 产品 A 名称，如 "iPhone 16"
-        product_b: 产品 B 名称，如 "小米15"
+        product_names: 产品名称列表，如 ["iPhone 16", "小米15"] 或 ["iPhone 16", "小米15", "华为Mate 70"]
     """
-    query = f"对比 {product_a} 和 {product_b}"
+    if len(product_names) < 2:
+        return _json({"错误": "至少需要 2 个产品进行对比"})
+    if len(product_names) > 20:
+        return _json({"错误": "最多支持 20 个产品同时对比"})
+
+    query = "对比 " + "、".join(product_names)
     result = compare_products(query)
 
     if result.get("success") and result.get("result"):
@@ -175,7 +178,8 @@ def search_products_tool(query: str) -> str:
     return _json([{
         "名称": p["name"],
         "品牌": p["brand"],
-        "处理器": p.get("cpu_model"),
+        "CPU": p.get("cpu_model"),
+        "GPU": p.get("gpu_model"),
     } for p in products])
 
 
@@ -193,9 +197,10 @@ def list_by_brand(brand: str) -> str:
         return _json({"提示": f"数据库中暂无 {brand} 的产品"})
     return _json([{
         "名称": p["name"],
-        "处理器": p.get("cpu_model"),
+        "CPU": p.get("cpu_model"),
+        "GPU": p.get("gpu_model"),
         "Geekbench 6": p.get("geekbench6") or _fmt_gb6(p),
-        "AnTuTu": p.get("antutu_score"),
+        "AnTuTu": _fmt_antutu(p),
     } for p in products])
 
 
@@ -220,7 +225,7 @@ def list_by_budget(max_price: int, category: str = "手机") -> str:
             "名称": p["name"],
             "品牌": p["brand"],
             "价格": p.get("price"),
-            "处理器": p.get("cpu_model"),
+            "CPU": p.get("cpu_model"),
             "Geekbench 6": p.get("geekbench6") or _fmt_gb6(p),
         } for p in products],
     })
@@ -250,9 +255,10 @@ def find_alternatives_tool(name: str, limit: int = 5) -> str:
             "名称": p["name"],
             "品牌": p["brand"],
             "价格": p.get("price"),
-            "处理器": p.get("cpu_model"),
+            "CPU": p.get("cpu_model"),
+            "GPU": p.get("gpu_model"),
             "Geekbench 6": p.get("geekbench6") or _fmt_gb6(p),
-            "AnTuTu": p.get("antutu_score"),
+            "AnTuTu": _fmt_antutu(p),
         } for p in alternatives],
     })
 

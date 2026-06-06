@@ -105,6 +105,9 @@ export default function ComparisonPage() {
           _from_cache: data.from_cache,
           _cached_at: data.cached_at,
         });
+        // 同步 inputs 为实际对比的产品名
+        const resultNames = data.result.product_names || names;
+        setInputs(resultNames.length > inputs.length ? resultNames : [...resultNames, ...inputs.slice(resultNames.length)].slice(0, Math.max(inputs.length, resultNames.length)));
         setPage("result");
         fetchHistory();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -154,7 +157,7 @@ export default function ComparisonPage() {
     setResult(null);
     setError(null);
     setPage("home");
-    setInputs(["", ""]);
+    // 保留用户输入的产品名，不重置
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -162,6 +165,7 @@ export default function ComparisonPage() {
     if (page === "result" || page === "history-detail") {
       setResult(null);
       setPage("home");
+      // 保留 inputs，不重置
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
@@ -170,7 +174,9 @@ export default function ComparisonPage() {
     const res = record.result_json;
     if (res) {
       setResult(res);
-      setInputs(res.product_names || ["", ""]);
+      // 历史产品数可能超过当前 inputs，扩展 inputs
+      const names = res.product_names || [];
+      setInputs(names.length > inputs.length ? names : [...names, ...inputs.slice(names.length)].slice(0, Math.max(inputs.length, names.length)));
       setPage("history-detail");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
