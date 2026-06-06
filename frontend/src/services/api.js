@@ -84,6 +84,22 @@ export async function updateProductField(productName, field, value) {
 }
 
 /**
+ * LLM 重新搜索修正单个字段
+ */
+export async function refineProductField(productName, field) {
+  const res = await fetch(`${API_BASE}/products/${encodeURIComponent(productName)}/refine`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ field, value: "" }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `修正失败: ${res.status}`);
+  }
+  return res.json();
+}
+
+/**
  * 查询对比历史
  */
 export async function getComparisonHistory(limit = 20) {

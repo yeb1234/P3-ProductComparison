@@ -16,7 +16,7 @@ load_dotenv(env_path)
 # 修复代理导致的 SSL 问题
 os.environ["NO_PROXY"] = "*"
 
-from chat import compare_products
+from chat import compare_products, refine_single_field
 from database import (
     get_product_by_name,
     list_products,
@@ -121,6 +121,15 @@ async def api_update_field(name: str, req: FieldUpdateRequest):
     result = update_product_field(name, req.field, req.value)
     if not result:
         raise HTTPException(status_code=404, detail=f"未找到产品或字段无效: {name}.{req.field}")
+    return result
+
+
+@app.post("/api/products/{name}/refine")
+async def api_refine_field(name: str, req: FieldUpdateRequest):
+    """LLM 重新搜索修正单个字段"""
+    result = await refine_single_field(name, req.field)
+    if not result.get("success"):
+        raise HTTPException(status_code=400, detail=result.get("error", "修正失败"))
     return result
 
 

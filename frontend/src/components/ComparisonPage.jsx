@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Loader2, Zap, RotateCcw, Clock, ChevronDown, ChevronUp, ArrowLeft, Home, RefreshCw } from "lucide-react";
-import { sendChat, getComparisonHistory, updateProductField } from "../services/api";
+import { sendChat, getComparisonHistory, updateProductField, refineProductField } from "../services/api";
 
 // 多产品配色方案
 // 向后兼容的 ACCENT 常量（用于 history 等只需要前 4 个颜色的地方）
@@ -373,6 +373,7 @@ function ComparisonResult({ result, onReset, onRefresh, onBack, fromHistory }) {
   const [editCell, setEditCell] = useState(null); // { rowIdx, key }
   const [editValue, setEditValue] = useState("");
   const editRef = useRef(null);
+  const [refining, setRefining] = useState(false);
 
   // 编辑时自动聚焦
   useEffect(() => {
@@ -381,6 +382,34 @@ function ComparisonResult({ result, onReset, onRefresh, onBack, fromHistory }) {
       editRef.current.select();
     }
   }, [editCell]);
+
+  const handleAiRefine = async () => {
+    if (!editCell || refining) return;
+    const { rowIdx, key } = editCell;
+    const spec = specs[rowIdx];
+    const specKey = spec.key;
+    const productName = product_names[productKeys.indexOf(key)];
+    if (!productName || !specKey) return;
+
+    setRefining(true);
+    try {
+      const res = await refineProductField(productName, specKey);
+      if (res.success && res.value) {
+        setSpecs(prev => {
+          const next = [...prev];
+          next[rowIdx] = { ...next[rowIdx], [key]: res.value };
+          return next;
+        });
+        setEditCell(null);
+      } else {
+        alert(res.error || "AI 修正失败");
+      }
+    } catch (err) {
+      alert(err.message || "AI 修正失败");
+    } finally {
+      setRefining(false);
+    }
+  };
 
   const handleCellDoubleClick = (rowIdx, key, currentValue) => {
     if (key === "label" || key === "pros" || key === "cons") return;
@@ -495,14 +524,40 @@ function ComparisonResult({ result, onReset, onRefresh, onBack, fromHistory }) {
                         title="双击编辑"
                       >
                         {isEditing ? (
-                          <input
-                            ref={editRef}
-                            className="cell-edit-input"
-                            value={editValue}
-                            onChange={(e) => setEditValue(e.target.value)}
-                            onBlur={handleEditSave}
-                            onKeyDown={handleEditKeyDown}
-                          />
+                          <div className="cell-edit-wrap">
+                            <input
+                              ref={editRef}
+                              className="cell-edit-input"
+                              value={editValue}
+                              onChange={(e) => setEditValue(e.target.value)}
+                              onKeyDown={handleEditKeyDown}
+                              placeholder="输入新值..."
+                            />
+                            <div className="cell-edit-actions">
+                              <button
+                                className="cell-btn cell-btn-ai"
+                                onMouseDown={(e) => { e.preventDefault(); handleAiRefine(); }}
+                                disabled={refining}
+                                title="AI 重新搜索修正"
+                              >
+                                {refining ? "⏳" : "🤖"}
+                              </button>
+                              <button
+                                className="cell-btn cell-btn-save"
+                                onMouseDown={(e) => { e.preventDefault(); handleEditSave(); }}
+                                title="保存"
+                              >
+                                ✓
+                              </button>
+                              <button
+                                className="cell-btn cell-btn-cancel"
+                                onMouseDown={(e) => { e.preventDefault(); setEditCell(null); }}
+                                title="取消"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
                         ) : (
                           val
                         )}

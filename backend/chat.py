@@ -709,6 +709,61 @@ def compare_products(user_input: str, force_refresh: bool = False) -> dict:
         }
 
 
+async def refine_single_field(product_name: str, field: str) -> dict:
+    """LLM 重新搜索修正单个字段：搜 name + 字段关键词 → LLM 提取 → 入库"""
+    from search import search_missing_fields, FIELD_TO_SEARCH_TERM, FIELD_TO_CN_SEARCH_TERM, is_chinese_brand_product, normalize_product_name, localize_product_name_for_supplement, LEGACY_FIELD_KEYS
+    from database import update_product_field, get_product_by_name
+
+    canonical = LEGACY_FIELD_KEYS.get(field, field)
+    use_chinese = is_chinese_brand_product(product_name)
+    search_name = localize_product_name_for_supplement(product_name) if use_chinese else normalize_product_name(product_name)
+
+    print(f"[Refine] 开始修正: {product_name}.{canonical}")
+
+    # 搜索
+    result = search_missing_fields([product_name], [canonical])
+    search_text = result.get("text", "")
+    if not search_text:
+        return {"success": False, "error": f"搜索不到 {product_name} 的 {canonical} 数据"}
+
+    # LLM 提取
+    prompt = f"""从以下搜索文本中提取产品的 {canonical} 字段值。
+只提取这一个字段，输出 JSON 格式。
+
+产品：{product_name}
+字段：{canonical}
+搜索文本：
+{search_text[:80000]}
+
+输出示例：
+{{"value": "提取到的值"}}
+
+如果搜索文本中没有该字段的数据，输出：
+{{"value": null}}
+"""
+    try:
+        llm = get_llm()
+        response = llm.invoke([HumanMessage(content=prompt)])
+        parsed = _parse_llm_json(response.content)
+    except Exception as e:
+        return {"success": False, "error": f"LLM 提取失败: {e}"}
+
+    if not parsed or not parsed.get("value"):
+        return {"success": False, "error": f"未能从搜索结果中提取 {canonical}"}
+
+    value = str(parsed["value"]).strip()
+    if not _has_value(value):
+        return {"success": False, "error": f"提取到的值为空"}
+
+    # 入库
+    updated = update_product_field(product_name, canonical, value)
+    if not updated:
+        return {"success": False, "error": f"数据库更新失败"}
+
+    print(f"[Refine] 修正完成: {product_name}.{canonical} = {value}")
+    return {"success": True, "value": value}
+
+
 def _pre_extract_and_update(all_search_text: str, product_names: list[str], db_products: dict) -> None:
     """第一轮搜索后，用 LLM 并发提取全量参数并入库。"""
     import concurrent.futures
