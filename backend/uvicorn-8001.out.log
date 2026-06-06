@@ -1,0 +1,28 @@
+[DB] 数据库已初始化: C:\ProjectYeb\P3June\backend\products.db
+==================================================
+  P3 产品对比服务启动
+  http://localhost:8001
+==================================================
+[Chat] 正则快速提取: ['iPhone 12', 'iPhone 16']
+[Chat] 识别到产品: ['iPhone 12', 'iPhone 16'] (0.0s)
+[DB] 命中缓存对比: ['iPhone 12', 'iPhone 16']
+[Chat] 命中对比缓存，跳过搜索和 LLM: ['iPhone 12', 'iPhone 16']
+INFO:     127.0.0.1:52819 - "POST /api/chat HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52820 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60430 - "GET /api/health HTTP/1.1" 200 OK
+[Chat] 正则快速提取: ['iPhone 12', 'iPhone 16']
+[Chat] 识别到产品: ['iPhone 12', 'iPhone 16'] (0.0s)
+[DB] 命中缓存对比: ['iPhone 12', 'iPhone 16']
+[Chat] 命中对比缓存，跳过搜索和 LLM: ['iPhone 12', 'iPhone 16']
+INFO:     127.0.0.1:60431 - "POST /api/chat HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55959 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52763 - "GET /api/comparisons?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54039 - "GET /api/comparisons?limit=20 HTTP/1.1" 200 OK
+[Chat] 正则快速提取: ['iPhone 12', 'iPhone 16']
+[Chat] 识别到产品: ['iPhone 12', 'iPhone 16'] (0.0s)
+[DB] 命中缓存对比: ['iPhone 12', 'iPhone 16']
+[Chat] 命中对比缓存，跳过搜索和 LLM: ['iPhone 12', 'iPhone 16']
+INFO:     127.0.0.1:60238 - "POST /api/chat HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60241 - "GET /api/comparisons?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64802 - "GET /api/comparisons?limit=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64804 - "GET /api/comparisons?limit=20 HTTP/1.1" 200 OK
