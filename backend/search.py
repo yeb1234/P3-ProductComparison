@@ -264,35 +264,43 @@ def localize_product_name_for_supplement(name: str) -> str:
 
 
 def search_comparison(product_names: list[str]) -> dict:
-    """第 1 轮搜索：每个产品只搜 name + specifications"""
+    """第 1 轮搜索：每个产品只搜 name + specifications
+    国内品牌不限定域名（国外源对国内型号区分差），国外品牌限定专业源。
+    """
     import concurrent.futures
 
     client = get_tavily_client()
     if not client:
         return {"success": False, "error": "Tavily API Key 未配置", "text": ""}
 
-    names = [normalize_product_name(n) for n in product_names]
     SPEC_DOMAINS = ["gsmarena.com", "kimovil.com", "phonedb.net"]
 
-    def _do(name):
+    def _do(original_name, search_name, use_chinese):
+        domains = None if use_chinese else SPEC_DOMAINS
         try:
             r = client.search(
-                query=f"{name} specifications",
+                query=f"{search_name} specifications",
                 max_results=5,
                 search_depth="advanced",
-                include_domains=SPEC_DOMAINS,
+                include_domains=domains,
                 include_raw_content=True,
             )
             text = _format_results(r.get("results", []))
-            print(f"[Search] 第1轮({name}, specifications): {len(text)} 字符")
+            src = "全网" if use_chinese else "限定源"
+            print(f"[Search] 第1轮({search_name}, {src}): {len(text)} 字符")
             return text
         except Exception as e:
-            print(f"[Search] 第1轮({name}) 出错: {e}")
+            print(f"[Search] 第1轮({search_name}) 出错: {e}")
             return ""
 
     all_texts = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as executor:
-        futures = [executor.submit(_do, name) for name in names]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(product_names)) as executor:
+        futures = []
+        for name in product_names:
+            use_chinese = is_chinese_brand_product(name)
+            search_name = localize_product_name_for_supplement(name) if use_chinese else normalize_product_name(name)
+            futures.append(executor.submit(_do, name, search_name, use_chinese))
+
         for future in concurrent.futures.as_completed(futures):
             try:
                 text = future.result()
