@@ -347,8 +347,10 @@ LEGACY_FIELD_KEYS = {
 }
 
 
-# 需要单独专搜的字段，不参与拼词（每个产品单独搜一次）
-SINGLE_SEARCH_FIELDS = {"geekbench6", "antutu_score", "cpu_model", "gpu_model"}
+# 需要单独专搜的字段（Geekbench 和 AnTuTu）
+# CPU/GPU 不单独搜，因为 Geekbench/AnTuTu 搜索结果通常会带 CPU 信息
+# 如果 Geekbench/AnTuTu 搜完后 CPU/GPU 还是缺，并入拼词搜
+SINGLE_SEARCH_FIELDS = {"geekbench6", "antutu_score"}
 
 
 def _build_supplement_query(product_name: str, fields: list[str]) -> str:

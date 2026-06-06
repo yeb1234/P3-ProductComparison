@@ -639,20 +639,21 @@ def compare_products(user_input: str, force_refresh: bool = False) -> dict:
                 print(f"[Chat] 无缺失字段，完成")
                 break
 
-            # 补查缺失字段：只补查还没有单独搜过的字段，每字段每产品搜一次。
+            # 补查缺失字段：只补查还没有搜过的字段
             fields_to_search = [f for f in missing_fields if f not in searched_missing_fields]
             if not fields_to_search:
-                print(f"[Chat] 缺失字段均已单独补搜过，使用当前结果")
+                print(f"[Chat] 缺失字段均已补搜过，使用当前结果")
                 break
 
-            if attempt <= MAX_EXTRA_ROUNDS:
-                t4 = time.time()
-                supplement = search_missing_fields(product_names, fields_to_search)
-                searched_missing_fields.update(fields_to_search)
-                all_search_text += "\n\n" + supplement.get("text", "")
-                print(f"[Chat] 补查完成: {len(supplement.get('text', ''))} 字符 ({time.time()-t4:.1f}s)")
-            else:
+            if attempt > MAX_EXTRA_ROUNDS:
                 print(f"[Chat] 已达最大补查轮数，使用当前结果")
+                break
+
+            t4 = time.time()
+            supplement = search_missing_fields(product_names, fields_to_search)
+            searched_missing_fields.update(fields_to_search)
+            all_search_text += "\n\n" + supplement.get("text", "")
+            print(f"[Chat] 补查完成: {len(supplement.get('text', ''))} 字符 ({time.time()-t4:.1f}s)")
 
         if not result_data:
             return {
