@@ -588,67 +588,88 @@ def compare_products(user_input: str, force_refresh: bool = False) -> dict:
                         db_products[name] = refreshed
                 print(f"[Chat] 第1轮预提取完成 ({time.time()-t_pre:.1f}s)")
 
-        # ── 循环：LLM 生成 → 检查缺失 → 补查 → 再生成 ──
-        MAX_EXTRA_ROUNDS = 5  # 最多补查 5 轮
-        searched_missing_fields = set()
+        # ── 第 1 次 LLM 生成（用全部搜索文本）──
+        db_context = _format_db_context(db_products)
+        llm_input = (
+            f"\n\n=== SQLite 已有参数（可直接使用，除非搜索结果明确更新） ===\n{db_context}"
+            f"\n\n=== 搜索数据（{' vs '.join(product_names)}） ===\n{all_search_text[:450000]}"
+        )
 
-        for attempt in range(1, 2 + MAX_EXTRA_ROUNDS):
-            # 构建 LLM 输入（累积所有搜索结果）
-            db_context = _format_db_context(db_products)
-            llm_input = (
-                f"\n\n=== SQLite 已有参数（可直接使用，除非搜索结果明确更新） ===\n{db_context}"
-                f"\n\n=== 搜索数据（{' vs '.join(product_names)}） ===\n{all_search_text[:450000]}"
-            )
+        t3 = time.time()
+        messages = [
+            SystemMessage(content=SYSTEM_PROMPT),
+            HumanMessage(content=f"请对比以下产品，用户原始问题：{user_input}\n\n搜索数据：\n{llm_input}"),
+        ]
+        llm = get_llm()
+        response = llm.invoke(messages)
+        raw_output = response.content
+        print(f"[Chat] LLM 生成完成(第1次) ({time.time()-t3:.1f}s)")
 
-            # LLM 生成对比
-            t3 = time.time()
-            messages = [
-                SystemMessage(content=SYSTEM_PROMPT),
-                HumanMessage(content=f"请对比以下产品，用户原始问题：{user_input}\n\n搜索数据：\n{llm_input}"),
-            ]
-            llm = get_llm()
-            response = llm.invoke(messages)
-            raw_output = response.content
-            print(f"[Chat] LLM 生成完成(第{attempt}次) ({time.time()-t3:.1f}s)")
-
-            # 解析 JSON
-            result_data = _parse_llm_json(raw_output)
-            if not result_data:
-                print(f"[Chat] JSON 解析失败(第{attempt}次)")
-                continue
-
+        result_data = _parse_llm_json(raw_output)
+        if result_data:
             if "product_names" not in result_data:
                 result_data["product_names"] = product_names
-
             _normalize_result_specs(result_data)
-
             filled_from_db = _backfill_result_from_db(result_data, product_names, db_products)
             if filled_from_db:
                 print(f"[Chat] SQLite 回填字段数: {filled_from_db}")
 
-            # 质量检查：有没有空缺
+        # ── 补搜循环：缺什么搜什么，搜完只用新数据做增量更新 ──
+        MAX_EXTRA_ROUNDS = 5
+        searched_missing_fields = set()
+
+        for attempt in range(1, 1 + MAX_EXTRA_ROUNDS):
+            if not result_data:
+                break
+
             missing_fields = _find_missing_fields(result_data, product_names)
             if not missing_fields:
                 print(f"[Chat] 所有字段已填完，完成")
                 break
 
-            print(f"[Chat] 第{attempt}次有空缺: {missing_fields}")
-
-            # 补查：只补还没搜过的字段
             fields_to_search = [f for f in missing_fields if f not in searched_missing_fields]
             if not fields_to_search:
                 print(f"[Chat] 空缺字段均已补搜过，使用当前结果")
                 break
 
-            if attempt > MAX_EXTRA_ROUNDS:
-                print(f"[Chat] 已达最大补查轮数，使用当前结果")
-                break
+            print(f"[Chat] 第{attempt}次补搜: {fields_to_search}")
 
             t4 = time.time()
             supplement = search_missing_fields(product_names, fields_to_search)
             searched_missing_fields.update(fields_to_search)
-            all_search_text += "\n\n" + supplement.get("text", "")
-            print(f"[Chat] 补查完成: {len(supplement.get('text', ''))} 字符 ({time.time()-t4:.1f}s)")
+            new_text = supplement.get("text", "")
+            all_search_text += "\n\n" + new_text
+            print(f"[Chat] 补搜完成: {len(new_text)} 字符 ({time.time()-t4:.1f}s)")
+
+            # 增量更新：只用补搜的新数据 + 当前结果，让 LLM 填充空缺字段
+            update_prompt = f"""你之前生成的产品对比 JSON 中有以下字段为空或"未查到"：
+{json.dumps(missing_fields, ensure_ascii=False)}
+
+以下是刚搜索到的新数据，请基于这些数据更新对应的字段值。只更新空缺字段，不要改动已有数据。
+输出完整的 JSON（包含所有字段）。
+
+当前对比结果：
+{json.dumps(result_data, ensure_ascii=False, indent=2)}
+
+新搜索数据：
+{new_text[:100000]}
+"""
+            t5 = time.time()
+            update_messages = [
+                SystemMessage(content=SYSTEM_PROMPT),
+                HumanMessage(content=update_prompt),
+            ]
+            update_llm = get_llm()
+            update_response = update_llm.invoke(update_messages)
+            updated_data = _parse_llm_json(update_response.content)
+            print(f"[Chat] 增量更新完成 ({time.time()-t5:.1f}s)")
+
+            if updated_data:
+                if "product_names" not in updated_data:
+                    updated_data["product_names"] = product_names
+                _normalize_result_specs(updated_data)
+                _backfill_result_from_db(updated_data, product_names, db_products)
+                result_data = updated_data
 
         if not result_data:
             return {
