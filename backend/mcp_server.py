@@ -22,7 +22,6 @@ from mcp.server.fastmcp import FastMCP
 from chat import compare_products
 from database import (
     get_product_by_name,
-    list_products,
     search_products,
     get_products_by_brand,
     get_products_by_budget,
@@ -30,7 +29,6 @@ from database import (
     get_benchmark_ranking,
     get_popular_comparisons,
     find_cached_comparison,
-    get_comparison_history,
 )
 
 mcp = FastMCP(
