@@ -366,7 +366,7 @@ def _build_supplement_query(product_name: str, fields: list[str]) -> str:
 
 def search_missing_fields(product_names: list[str], missing_fields: list[str]) -> dict:
     """补查缺失字段（并发）：
-    - geekbench6 / antutu / cpu / gpu：每个字段×每个产品单独搜
+    - geekbench6 / antutu：单独搜（搜索结果通常会带 CPU 信息）
     - 其余字段：每 3 个一组拼一个 query × 每个产品
     """
     import concurrent.futures

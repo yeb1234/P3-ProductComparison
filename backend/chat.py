@@ -540,8 +540,7 @@ def compare_products(user_input: str, force_refresh: bool = False) -> dict:
             if product:
                 db_products[name] = product
         if db_products:
-            quality = {name: f"{_product_fill_rate(product):.0%}" for name, product in db_products.items()}
-            print(f"[Chat] 命中本地产品参数: {quality}")
+            print(f"[Chat] 命中本地产品参数: {list(db_products.keys())}")
 
         # Step 2~5: 第1轮搜索 → LLM → 检查 → 补查循环
         result_data = None
@@ -627,22 +626,18 @@ def compare_products(user_input: str, force_refresh: bool = False) -> dict:
             if filled_from_db:
                 print(f"[Chat] SQLite 回填字段数: {filled_from_db}")
 
-            # 质量检查：找出"未查到"的字段
-            fill_rate, missing_fields = _check_fill_rate(result_data, product_names)
-            print(f"[Chat] 第{attempt}次填充率: {fill_rate:.0%}, 缺失: {missing_fields}")
-
-            if fill_rate >= 1.0:
-                print(f"[Chat] 填充率 100%，完成")
-                break
-
+            # 质量检查：有没有空缺
+            missing_fields = _find_missing_fields(result_data, product_names)
             if not missing_fields:
-                print(f"[Chat] 无缺失字段，完成")
+                print(f"[Chat] 所有字段已填完，完成")
                 break
 
-            # 补查缺失字段：只补查还没有搜过的字段
+            print(f"[Chat] 第{attempt}次有空缺: {missing_fields}")
+
+            # 补查：只补还没搜过的字段
             fields_to_search = [f for f in missing_fields if f not in searched_missing_fields]
             if not fields_to_search:
-                print(f"[Chat] 缺失字段均已补搜过，使用当前结果")
+                print(f"[Chat] 空缺字段均已补搜过，使用当前结果")
                 break
 
             if attempt > MAX_EXTRA_ROUNDS:
@@ -698,14 +693,8 @@ def _pre_extract_and_update(all_search_text: str, product_names: list[str], db_p
     import concurrent.futures
     from database import detect_brand
 
-    # 过滤掉已经很完整的产品
-    to_extract = []
-    for name in product_names:
-        product = db_products.get(name)
-        if product and _product_fill_rate(product) >= 0.9:
-            print(f"[Chat] 预提取跳过 {name}（已有填充率 {_product_fill_rate(product):.0%}）")
-        else:
-            to_extract.append(name)
+    # 所有产品都做预提取
+    to_extract = list(product_names)
 
     if not to_extract:
         return
@@ -798,35 +787,23 @@ def _pre_extract_and_update(all_search_text: str, product_names: list[str], db_p
             print(f"[Chat] 预提取入库({name}): {list(clean.keys())}")
 
 
-def _check_fill_rate(result_data: dict, product_names: list) -> tuple:
-    """检查对比结果的字段填充率，返回 (填充率, 缺失字段名列表)
-
-    检查 specs 里每个产品每行的值，非空且不是"未查到"算填充成功。
-    返回 (0.0~1.0, ["字段名1", "字段名2", ...])
-    """
+def _find_missing_fields(result_data: dict, product_names: list) -> list[str]:
+    """检查有没有空缺字段，返回缺失字段名列表。"""
     specs = result_data.get("specs", [])
     if not specs:
-        return 0.0, []
+        return []
 
-    count = len(product_names)
-    keys = _product_keys(count)
-
-    total = 0
-    filled = 0
-    missing_labels = set()
+    keys = _product_keys(len(product_names))
+    missing = set()
 
     for spec in specs:
         field = _spec_key(spec)
         for key in keys:
             val = spec.get(key, "")
-            total += 1
-            if _has_value(val):
-                filled += 1
-            else:
-                missing_labels.add(field)
+            if not _has_value(val):
+                missing.add(field)
 
-    fill_rate = filled / total if total > 0 else 0.0
-    return fill_rate, list(missing_labels)
+    return list(missing)
 
 
 LEGACY_SPEC_KEYS = {
@@ -1021,21 +998,6 @@ def _first_db_value(product: dict, fields: list[str]) -> str:
         if _has_value(value):
             return str(value).strip()
     return ""
-
-
-def _product_fill_rate(product: dict) -> float:
-    total = 0
-    filled = 0
-    for field in SPEC_ORDER:
-        if field in EXCLUDED_SPEC_KEYS:
-            continue
-        fields = SPEC_TO_DB_FIELDS.get(field)
-        if not fields:
-            continue
-        total += 1
-        if _first_db_value(product, fields):
-            filled += 1
-    return filled / total if total else 0.0
 
 
 def _db_missing_fields_by_product(product_names: list[str], db_products: dict) -> dict[str, list[str]]:
