@@ -1,0 +1,615 @@
+{
+  "kind": "cross",
+  "notes": [
+    "跨平台对比（桌面 CPU vs 手机 SoC）：仅使用 Geekbench 6 单核/多核（同一 workload），不同平台的散热、功耗墙与调度差异很大，结果仅供参考，不等于实际体验。"
+  ],
+  "scene": null,
+  "trace": {
+    "at": "2026-11-24T23:49:14.068675+08:00",
+    "llm": false,
+    "kind": "cross",
+    "scene": null,
+    "queries": {
+      "apple|m4": [
+        "Apple M4 Geekbench 6 single core multi core score",
+        "Apple M4 Geekbench 6 跑分 单核 多核",
+        "Apple M4 specifications process node"
+      ],
+      "amd|ryzen-7-9800x3d": [
+        "AMD Ryzen 7 9800X3D Geekbench 6 single core multi core score",
+        "AMD Ryzen 7 9800X3D specs cores threads TDP process node"
+      ],
+      "intel|core-ultra-9-285k": [
+        "Intel Core Ultra 9 285K Geekbench 6 single core multi core score",
+        "Intel Core Ultra 9 285K specs cores threads TDP process node"
+      ]
+    },
+    "trace_id": "scan-1795535354068",
+    "latency_ms": 10122.6,
+    "product_ids": [
+      "amd|ryzen-7-9800x3d",
+      "intel|core-ultra-9-285k",
+      "apple|m4"
+    ],
+    "search_calls": 7,
+    "schema_version": "2.1",
+    "skipped_search": [],
+    "prompt_versions": {
+      "verdict": {
+        "sha256": "fc4735dce2f0",
+        "version": "v1"
+      },
+      "extract_facts": {
+        "sha256": "be5c8e22be53",
+        "version": "v1"
+      }
+    },
+    "weights_version": "bench-v1.1",
+    "cache_hit": true
+  },
+  "scores": {
+    "kind": "cross",
+    "notes": [
+      "跨平台对比（桌面 CPU vs 手机 SoC）：仅使用 Geekbench 6 单核/多核（同一 workload），不同平台的散热、功耗墙与调度差异很大，结果仅供参考，不等于实际体验。"
+    ],
+    "scene": null,
+    "metric": null,
+    "dimensions": [
+      {
+        "note": "仅 Geekbench 6 单核/多核；跨平台结果仅供参考",
+        "unit": "指数（本组最佳=100）",
+        "basis": {},
+        "values": {
+          "apple|m4": 79.1,
+          "amd|ryzen-7-9800x3d": 87.0,
+          "intel|core-ultra-9-285k": 88.2
+        },
+        "winner": "intel|core-ultra-9-285k",
+        "breakdown": {
+          "apple|m4": {
+            "bench.gb6.multi": {
+              "norm": 58.2,
+              "weight": 0.5
+            },
+            "bench.gb6.single": {
+              "norm": 100.0,
+              "weight": 0.5
+            }
+          },
+          "amd|ryzen-7-9800x3d": {
+            "bench.gb6.multi": {
+              "norm": 84.4,
+              "weight": 0.5
+            },
+            "bench.gb6.single": {
+              "norm": 89.5,
+              "weight": 0.5
+            }
+          },
+          "intel|core-ultra-9-285k": {
+            "bench.gb6.multi": {
+              "norm": 100.0,
+              "weight": 0.5
+            },
+            "bench.gb6.single": {
+              "norm": 76.4,
+              "weight": 0.5
+            }
+          }
+        },
+        "dimension": "性能（跨平台·GB6）"
+      }
+    ],
+    "scene_label": "",
+    "metric_label": ""
+  },
+  "verdict": "⚠ 跨平台对比（桌面 CPU vs 手机 SoC）：仅使用 Geekbench 6 单核/多核（同一 workload），不同平台的散热、功耗墙与调度差异很大，结果仅供参考，不等于实际体验。。按 Geekbench 6 单核/多核跨平台比较，结果仅供参考。性能（跨平台·GB6）由 Intel Core Ultra 9 285K 领先（指数 88.2）。仍有 7 个字段未检索到（AMD Ryzen 7 9800X3D:bench.antutu.v10、AMD Ryzen 7 9800X3D:spec.vram_gb、Intel Core Ultra 9 285K:bench.antutu.v10），相关维度按剩余权重重算。",
+  "products": [
+    {
+      "id": "amd|ryzen-7-9800x3d",
+      "kind": "cpu",
+      "facts": {
+        "spec.cores": {
+          "raw": "8",
+          "span": "| Cache L3: | 96 MB (shared) | [...] The AMD Ryzen 7 9800X3D is a desktop processor with 8 cores, launched in November 2024, at an MSRP of $479. It is part of the Ryzen 7 lineup, u",
+          "tier": 2,
+          "unit": "核",
+          "value": 8.0,
+          "method": "rule",
+          "extractor": "cores",
+          "confidence": 0.85,
+          "source_url": "https://www.techpowerup.com/cpu-specs/ryzen-7-9800x3d.c3891"
+        },
+        "spec.tdp_w": {
+          "raw": "120",
+          "span": "| Base Clock: | 100 MHz | | Multiplier: | 47.0x | | Multiplier Unlocked: | Yes | | TDP: | 120 W | | PPT: | 162 W | Codename:Granite Ridge Generation: Ryzen 7 (Zen 5 (Granite Ridge)",
+          "tier": 2,
+          "unit": "W",
+          "value": 120.0,
+          "method": "rule",
+          "extractor": "tdp",
+          "confidence": 0.85,
+          "source_url": "https://www.techpowerup.com/cpu-specs/ryzen-7-9800x3d.c3891"
+        },
+        "spec.node_nm": {
+          "raw": "4",
+          "span": "e 96 MB Default TDP 120W Processor Technology for CPU Cores TSMC 4nm FinFET Processor Technology for I/O Die TSMC 6nm FinFET Package Die Coun",
+          "tier": 1,
+          "unit": "nm",
+          "value": 4.0,
+          "method": "rule",
+          "extractor": "node",
+          "confidence": 0.95,
+          "source_url": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800x3d.html"
+        },
+        "spec.threads": {
+          "raw": "16",
+          "span": "uction streams in parallel, making better use of available hardware units, for a total of 16 threads. Ryzen 7 9800X3D has 96 MB of L3 cache and operates at 4.7 GHz by default, but ca",
+          "tier": 2,
+          "unit": "线程",
+          "value": 16.0,
+          "method": "rule",
+          "extractor": "threads",
+          "confidence": 0.85,
+          "source_url": "https://www.techpowerup.com/cpu-specs/ryzen-7-9800x3d.c3891"
+        },
+        "bench.gb6.multi": {
+          "raw": "21647",
+          "span": "800X3D processor. Top Single-Core Results Top Multi-Core Results … 3793 Single-Core Score 21647 Multi-Core Score Geekbench 6.3.0.",
+          "tier": 1,
+          "unit": "分",
+          "value": 21647.0,
+          "method": "rule",
+          "extractor": "gb6.multi.post",
+          "confidence": 0.95,
+          "source_url": "https://browser.geekbench.com/v6/cpu/8735590"
+        },
+        "bench.gb6.single": {
+          "raw": "3295.0",
+          "span": "It scores 3,295 and 18,650 in Geekbench 6.2's single and multi-core tests",
+          "tier": 2,
+          "unit": "分",
+          "value": 3295.0,
+          "method": "manual",
+          "extractor": "manual",
+          "confidence": 0.7,
+          "source_url": "https://www.notebookcheck.net/AMD-Ryzen-7-9800X3D-makes-Geekbench-debut-with-decent-performance-gains-over-last-gen-counterpart.907384.0.html"
+        }
+      },
+      "vendor": "amd",
+      "aliases": [
+        "amdryzen79800x3d",
+        "amd ryzen 7 9800x3d",
+        "ryzen-7-9800x3d"
+      ],
+      "variant": "",
+      "coverage": 0.67,
+      "display_name": "AMD Ryzen 7 9800X3D"
+    },
+    {
+      "id": "intel|core-ultra-9-285k",
+      "kind": "cpu",
+      "facts": {
+        "spec.cores": {
+          "raw": "24",
+          "span": "-Core Multi-Core | Processor | Score | | --- | Intel Core Ultra 7 270K Plus 3.7 GHz (24 cores) | 2929 | | | Intel Core Ultra 9 285K 3.7 GHz (24 cores) | 2810 | | | Intel Core",
+          "tier": 1,
+          "unit": "核",
+          "value": 24.0,
+          "method": "rule",
+          "extractor": "cores",
+          "confidence": 0.95,
+          "source_url": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        },
+        "spec.tdp_w": {
+          "raw": "125",
+          "span": "Hz Base Clock:100 MHz NPU:Yes / 13 TOPS Multiplier:37.0x Multiplier Unlocked:Yes TDP:125 W PL1:250 W PL2:250 W PL2 \"Extreme\":295 W Codename:Arrow Lake-S Generation: Ultra 9",
+          "tier": 2,
+          "unit": "W",
+          "value": 125.0,
+          "method": "rule",
+          "extractor": "tdp",
+          "confidence": 0.85,
+          "source_url": "https://www.techpowerup.com/cpu-specs/core-ultra-9-285k.c3773"
+        },
+        "spec.node_nm": {
+          "raw": "3",
+          "span": "p CPU Database | Socket: | Intel Socket 1851 | ---| | Foundry: | TSMC | | Process Size: | 3 nm | | Transistors: | 17.8 billion | | Die Size: | 243 mm² | | Package: | FC-LGA18W | | t",
+          "tier": 2,
+          "unit": "nm",
+          "value": 3.0,
+          "method": "rule",
+          "extractor": "node",
+          "confidence": 0.85,
+          "source_url": "https://www.techpowerup.com/cpu-specs/core-ultra-9-285k.c3773"
+        },
+        "spec.threads": {
+          "raw": "24",
+          "span": "lagship Arrow Lake CPU. The processor reportedly packs 24 cores (8 P-cores + 16 E-cores), 24 threads, a base clock of 3.7 GHz, and a boost clock of up to 5.7 GHz. The CPU, like other",
+          "tier": 2,
+          "unit": "线程",
+          "value": 24.0,
+          "method": "rule",
+          "extractor": "threads",
+          "confidence": 0.85,
+          "source_url": "https://www.notebookcheck.net/Core-Ultra-9-285K-vs-Ryzen-9-9950X-Arrow-Lake-flagship-shines-in-multi-core-test-in-latest-Geekbench-listing.883396.0.html"
+        },
+        "bench.gb6.multi": {
+          "raw": "25635",
+          "span": "re indicating double the performance. ### CPU Benchmark Scores 2810 Single-Core Score 25635 Multi-Core Score ### Processor Information [...] ### Arrow Lake Benchmarks Single-Cor",
+          "tier": 1,
+          "unit": "分",
+          "value": 25635.0,
+          "method": "rule",
+          "extractor": "gb6.multi.post",
+          "confidence": 0.95,
+          "source_url": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        },
+        "bench.gb6.single": {
+          "raw": "2810",
+          "span": "tter, with double the score indicating double the performance. ### CPU Benchmark Scores 2810 Single-Core Score 25635 Multi-Core Score ### Processor Information [...] ### Arrow La",
+          "tier": 1,
+          "unit": "分",
+          "value": 2810.0,
+          "method": "rule",
+          "extractor": "gb6.single.post",
+          "confidence": 0.95,
+          "source_url": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        }
+      },
+      "vendor": "intel",
+      "aliases": [
+        "intel core ultra 9 285k",
+        "intelcoreultra9285k",
+        "core-ultra-9-285k"
+      ],
+      "variant": "",
+      "coverage": 0.67,
+      "display_name": "Intel Core Ultra 9 285K"
+    },
+    {
+      "id": "apple|m4",
+      "kind": "soc",
+      "facts": {
+        "spec.cores": {
+          "raw": "10",
+          "span": "ry reaches around 120 GB/s and is offered with up to 32 GB. All in all, the Apple M4 with 10 cores is an extremely efficient and fast chip for everyday use, studying, office and crea",
+          "tier": 2,
+          "unit": "核",
+          "value": 10.0,
+          "method": "rule",
+          "extractor": "cores",
+          "confidence": 0.85,
+          "source_url": "https://www.cpu-monkey.com/en/benchmark-apple_m4_10_cpu-geekbench_6_single_core"
+        },
+        "spec.node_nm": {
+          "raw": "3",
+          "span": "configurations. Expect similar binning options for the M4, which uses a second-generation 3nm process node.",
+          "tier": 2,
+          "unit": "nm",
+          "value": 3.0,
+          "method": "rule",
+          "extractor": "node",
+          "confidence": 0.85,
+          "source_url": "https://www.tomshardware.com/pc-components/cpus/apple-silion-m4-processor-family-all-we-know-specs-benchmarks-pricing-release-date"
+        },
+        "spec.threads": {
+          "raw": "16",
+          "span": "rmance drops during long gaming sessions. [...] AMD Ryzen 7 7735HS 13,766 pts101 % 8C / 16T · 4.75 GHz AMD Ryzen Z1 Extreme AMD Ryzen Z1 Extreme 13,766 pts101 % 8C / 16T · 5.10",
+          "tier": 2,
+          "unit": "线程",
+          "value": 16.0,
+          "method": "rule",
+          "extractor": "threads",
+          "confidence": 0.85,
+          "source_url": "https://www.cpu-monkey.com/en/benchmark-apple_m4_10_cpu-geekbench_6_single_core"
+        },
+        "bench.gb6.multi": {
+          "raw": "14,924",
+          "span": "tarting price. It achieved a single-core score of 3,680 points, and a multi-core score of 14,924. For reference, the more expensive MacBook Pro M4 Max, which starts at $3,199 for this ch",
+          "tier": 3,
+          "unit": "分",
+          "value": 14924.0,
+          "method": "rule",
+          "extractor": "gb6.multi",
+          "confidence": 0.7,
+          "source_url": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        },
+        "bench.gb6.single": {
+          "raw": "3,680",
+          "span": "mbers are very surprising for its $999 starting price. It achieved a single-core score of 3,680 points, and a multi-core score of 14,924. For reference, the more expensive MacBook Pro M",
+          "tier": 3,
+          "unit": "分",
+          "value": 3680.0,
+          "method": "rule",
+          "extractor": "gb6.single",
+          "confidence": 0.7,
+          "source_url": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        }
+      },
+      "vendor": "apple",
+      "aliases": [
+        "m4",
+        "apple m4",
+        "applem4"
+      ],
+      "variant": "",
+      "coverage": 0.56,
+      "display_name": "Apple M4"
+    }
+  ],
+  "warnings": [
+    "跨平台对比（桌面 CPU vs 手机 SoC）：仅使用 Geekbench 6 单核/多核（同一 workload），不同平台的散热、功耗墙与调度差异很大，结果仅供参考，不等于实际体验。"
+  ],
+  "conflicts": [
+    {
+      "field": "bench.gb6.multi",
+      "chosen": 21647.0,
+      "candidates": [
+        {
+          "raw": "21647",
+          "tier": 1,
+          "value": 21647.0,
+          "source": "https://browser.geekbench.com/v6/cpu/8735590"
+        },
+        {
+          "raw": "18,221",
+          "tier": 3,
+          "value": 18221.0,
+          "source": "https://www.igorslab.de/en/amd-ryzen-7-9800x3d-up-to-22-faster-than-7800x3d-in-geekbench-benchmarks"
+        }
+      ],
+      "product_id": "amd|ryzen-7-9800x3d"
+    },
+    {
+      "field": "spec.threads",
+      "chosen": 16.0,
+      "candidates": [
+        {
+          "raw": "16",
+          "tier": 2,
+          "value": 16.0,
+          "source": "https://www.techpowerup.com/cpu-specs/ryzen-7-9800x3d.c3891"
+        },
+        {
+          "raw": "16",
+          "tier": 3,
+          "value": 16.0,
+          "source": "https://pcspecchart.com/pc_parts/cpu/56"
+        },
+        {
+          "raw": "8",
+          "tier": 3,
+          "value": 8.0,
+          "source": "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+9800X3D&id=6344"
+        },
+        {
+          "raw": "16",
+          "tier": 3,
+          "value": 16.0,
+          "source": "https://www.quill.com/amd-ryzen-7-9000-amd-ryzen-7-9800x3d-8-core-47ghz-computer-processor-am5-100-100001084wof/cbs/55514336.html"
+        }
+      ],
+      "product_id": "amd|ryzen-7-9800x3d"
+    },
+    {
+      "field": "bench.gb6.single",
+      "chosen": 2810.0,
+      "candidates": [
+        {
+          "raw": "2810",
+          "tier": 1,
+          "value": 2810.0,
+          "source": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        },
+        {
+          "raw": "3,420",
+          "tier": 2,
+          "value": 3420.0,
+          "source": "https://www.notebookcheck.net/Core-Ultra-9-285K-vs-Ryzen-9-9950X-Arrow-Lake-flagship-shines-in-multi-core-test-in-latest-Geekbench-listing.883396.0.html"
+        },
+        {
+          "raw": "3,456",
+          "tier": 3,
+          "value": 3456.0,
+          "source": "https://www.pcguide.com/news/core-ultra-9-290k-plus-benchmarks-surface-online-heres-how-it-compares-to-intels-current-flagship-285k"
+        }
+      ],
+      "product_id": "intel|core-ultra-9-285k"
+    },
+    {
+      "field": "spec.cores",
+      "chosen": 24.0,
+      "candidates": [
+        {
+          "raw": "24",
+          "tier": 1,
+          "value": 24.0,
+          "source": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        },
+        {
+          "raw": "24",
+          "tier": 2,
+          "value": 24.0,
+          "source": "https://www.notebookcheck.net/Core-Ultra-9-285K-vs-Ryzen-9-9950X-Arrow-Lake-flagship-shines-in-multi-core-test-in-latest-Geekbench-listing.883396.0.html"
+        },
+        {
+          "raw": "16",
+          "tier": 2,
+          "value": 16.0,
+          "source": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_9_285k"
+        },
+        {
+          "raw": "16",
+          "tier": 3,
+          "value": 16.0,
+          "source": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+9+285K&id=6296"
+        }
+      ],
+      "product_id": "intel|core-ultra-9-285k"
+    },
+    {
+      "field": "spec.threads",
+      "chosen": 24.0,
+      "candidates": [
+        {
+          "raw": "24",
+          "tier": 2,
+          "value": 24.0,
+          "source": "https://www.notebookcheck.net/Core-Ultra-9-285K-vs-Ryzen-9-9950X-Arrow-Lake-flagship-shines-in-multi-core-test-in-latest-Geekbench-listing.883396.0.html"
+        },
+        {
+          "raw": "32",
+          "tier": 2,
+          "value": 32.0,
+          "source": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_9_285k"
+        },
+        {
+          "raw": "16",
+          "tier": 3,
+          "value": 16.0,
+          "source": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+9+285K&id=6296"
+        }
+      ],
+      "product_id": "intel|core-ultra-9-285k"
+    },
+    {
+      "field": "bench.gb6.multi",
+      "chosen": 25635.0,
+      "candidates": [
+        {
+          "raw": "25635",
+          "tier": 1,
+          "value": 25635.0,
+          "source": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        },
+        {
+          "raw": "25635",
+          "tier": 1,
+          "value": 25635.0,
+          "source": "https://browser.geekbench.com/processors/intel-core-ultra-9-285k"
+        },
+        {
+          "raw": "22,700",
+          "tier": 2,
+          "value": 22700.0,
+          "source": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_9_285k"
+        },
+        {
+          "raw": "24,610",
+          "tier": 3,
+          "value": 24610.0,
+          "source": "https://www.pcguide.com/news/core-ultra-9-290k-plus-benchmarks-surface-online-heres-how-it-compares-to-intels-current-flagship-285k"
+        }
+      ],
+      "product_id": "intel|core-ultra-9-285k"
+    },
+    {
+      "field": "spec.cores",
+      "chosen": 10.0,
+      "candidates": [
+        {
+          "raw": "10",
+          "tier": 2,
+          "value": 10.0,
+          "source": "https://www.cpu-monkey.com/en/benchmark-apple_m4_10_cpu-geekbench_6_single_core"
+        },
+        {
+          "raw": "10",
+          "tier": 3,
+          "value": 10.0,
+          "source": "https://en.wikipedia.org/wiki/Apple_M4"
+        },
+        {
+          "raw": "9",
+          "tier": 4,
+          "value": 9.0,
+          "source": "https://www.reddit.com/r/hardware/comments/1d1osew/geekbench_6_aggerated_results_apple_m4_9core_has?tl=zh-hans"
+        },
+        {
+          "raw": "9",
+          "tier": 4,
+          "value": 9.0,
+          "source": "https://www.reddit.com/r/hardware/comments/1cnhg74/apple_m4_geekbench_6_benchmark?tl=zh-hans"
+        }
+      ],
+      "product_id": "apple|m4"
+    },
+    {
+      "field": "bench.gb6.single",
+      "chosen": 3680.0,
+      "candidates": [
+        {
+          "raw": "3,767",
+          "tier": 3,
+          "value": 3767.0,
+          "source": "https://wccftech.com/first-apple-m4-mac-spotted-in-geekbench-6"
+        },
+        {
+          "raw": "4,000",
+          "tier": 3,
+          "value": 4000.0,
+          "source": "https://wccftech.com/first-apple-m4-mac-spotted-in-geekbench-6"
+        },
+        {
+          "raw": "3,680",
+          "tier": 3,
+          "value": 3680.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        },
+        {
+          "raw": "3,925",
+          "tier": 3,
+          "value": 3925.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        },
+        {
+          "raw": "3,680",
+          "tier": 3,
+          "value": 3680.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        }
+      ],
+      "product_id": "apple|m4"
+    },
+    {
+      "field": "bench.gb6.multi",
+      "chosen": 14924.0,
+      "candidates": [
+        {
+          "raw": "14,677",
+          "tier": 3,
+          "value": 14677.0,
+          "source": "https://wccftech.com/first-apple-m4-mac-spotted-in-geekbench-6"
+        },
+        {
+          "raw": "14,924",
+          "tier": 3,
+          "value": 14924.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        },
+        {
+          "raw": "23,052",
+          "tier": 3,
+          "value": 23052.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        },
+        {
+          "raw": "14,924",
+          "tier": 3,
+          "value": 14924.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        },
+        {
+          "raw": "23,052",
+          "tier": 3,
+          "value": 23052.0,
+          "source": "https://hothardware.com/news/apple-m4-macbook-air-breaks-cover-with-interesting-geekbench"
+        }
+      ],
+      "product_id": "apple|m4"
+    }
+  ],
+  "cross_platform": true,
+  "cache_key": "481dae5da0f2934c2e88c2a95b1f58ab0c0d3e2f"
+}

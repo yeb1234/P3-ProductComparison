@@ -1,0 +1,4 @@
+name: v2
+
+include:
+  - path: ./v2/docker-compose.yml

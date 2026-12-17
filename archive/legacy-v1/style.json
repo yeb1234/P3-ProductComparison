@@ -1,0 +1,33 @@
+{
+  "query": "专业管线软件 工作台 跑分对比",
+  "signature": {
+    "ground": "dark",
+    "typeVoice": "sans-cool",
+    "imageWorld": null,
+    "layoutLogic": "grid",
+    "colorStrategy": "tri-role",
+    "motionVoice": "still"
+  },
+  "why": {
+    "ground": "你指定的",
+    "typeVoice": "你指定的",
+    "imageWorld": "query 没给这一维的信号 —— 由你按内容定",
+    "layoutLogic": "你指定的",
+    "colorStrategy": "你指定的",
+    "motionVoice": "你指定的"
+  },
+  "open": [
+    "imageWorld"
+  ],
+  "divergence": {
+    "vsRecent": [
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "min": 0,
+    "require": 3
+  }
+}

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P3 · BENCH PIPELINE · LIGHT</title>
+<link rel="icon" href="data:,">
+<!-- design-intent: system-icons, data-led, flat-depth -->
+<link rel="stylesheet" href="/bench/assets/bench-light.css?v=__P3_ASSET_V__">
+
+</head>
+<body>
+<div class="shell">
+
+  <!-- 顶栏 -->
+  <header class="head">
+    <div class="brand">
+      <div class="mark">P3</div>
+      <div><b>BENCH PIPELINE</b><small>v2.1 / BENCH-V1.1</small></div>
+    </div>
+    <div class="crumb">
+      <span>PROJECTS</span><span class="sep">/</span>
+      <span>P3_BENCH</span><span class="sep">/</span>
+      <span class="live">LIVE RUN</span>
+    </div>
+    <div class="sp"></div>
+    <div class="conn" id="connMcp"><span class="led"></span>MCP 12415 <span style="color:#8b8578">|</span> <span id="connInfo">42ms</span></div>
+    <div class="conn" id="connCache"><span class="led amber"></span>Redis L2</div>
+    <button class="btn ghost" id="conflictBtn">来源冲突 <span class="mono" style="color:var(--warn)">2</span></button>
+    <a class="btn ghost" href="/old" title="老版经典首页">OLD</a>
+    <a class="btn ghost" href="/" id="themeBtn">DARK</a>
+    <a class="btn ghost" href="/bench/zh-light" id="langBtn" title="切换到中文版">中文版</a>
+    <button class="btn" id="rescanBtn">RESCAN</button>
+    <button class="btn primary" id="runBtn">▶ RUN PIPELINE</button>
+  </header>
+
+  <!-- 左栏 -->
+  <nav class="rail">
+    <div class="grp">Pipeline</div>
+    <div class="stage on" data-stage="ingest" tabindex="0">
+      <span class="no">01</span>
+      <div><span class="nm">INGEST</span><span class="meta">DeepSeek · 4 queries</span></div>
+      <span class="cnt">12</span><span class="dot"></span>
+    </div>
+    <div class="stage" data-stage="extract" tabindex="0">
+      <span class="no">02</span>
+      <div><span class="nm">EXTRACT</span><span class="meta">rules.py · GB6 guard</span></div>
+      <span class="cnt">31</span><span class="dot"></span>
+    </div>
+    <div class="stage warn" data-stage="fuse" tabindex="0">
+      <span class="no">03</span>
+      <div><span class="nm">FUSE</span><span class="meta">tier1 vs tier2</span></div>
+      <span class="cnt">2</span><span class="dot"></span>
+    </div>
+    <div class="stage" data-stage="score" tabindex="0">
+      <span class="no">04</span>
+      <div><span class="nm">SCORE</span><span class="meta">bench-v1.1</span></div>
+      <span class="cnt">3</span><span class="dot"></span>
+    </div>
+    <div class="stage" data-stage="verdict" tabindex="0">
+      <span class="no">05</span>
+      <div><span class="nm">NARRATE</span><span class="meta">Qwen4 35B-A3B · 本地</span></div>
+      <span class="cnt">1</span><span class="dot"></span>
+    </div>
+
+    <div class="grp">Datasets</div>
+    <div class="sets">
+      <div class="set on" data-set="cpu" tabindex="0"><span class="k">CPU</span> Desktop x86 <span class="n">02</span></div>
+      <div class="set" data-set="gpu" tabindex="0"><span class="k">GPU</span> Discrete <span class="n">02</span></div>
+      <div class="set" data-set="soc" tabindex="0"><span class="k">SOC</span> Mobile SoC <span class="n">00</span></div>
+      <div class="set" data-set="cross" tabindex="0"><span class="k">X-P</span> CPU vs SoC <span class="n">02</span></div>
+    </div>
+
+    <div class="grp">MCP Tools</div>
+    <div class="sets">
+      <div class="set"><span class="k">01</span> compare_products <span class="n">●</span></div>
+      <div class="set"><span class="k">02</span> get_product_facts <span class="n">●</span></div>
+      <div class="set"><span class="k">03</span> benchmark_ranking <span class="n">●</span></div>
+    </div>
+    <div class="railfoot">
+      PG <b>12503</b> · p3v2<br>
+      SCHEMA <b>2.1</b> · TTL <b>86400</b><br>
+      API <b>12703</b> / MCP <b>12415</b>
+    </div>
+  </nav>
+
+  <!-- 中央 -->
+  <main class="main">
+    <div class="workhead">
+      <div style="min-width:0">
+        <div class="id" id="runId">LIVE RUN-CPU / 2026-11-17 15:44</div>
+        <h1 id="title">RYZEN 7 9800X3D <span class="x">×</span> CORE ULTRA 9 285K</h1>
+        <div class="sub" id="subchips">
+          <span class="chip">kind <b>cpu</b></span>
+          <span class="chip">metric <b>overall</b></span>
+          <span class="chip">scene <b>gb6</b></span>
+          <span class="chip acc">62 TESTS PASS</span>
+          <span class="chip">14/14 EVAL</span>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn ghost" id="pickBtn" type="button">从库里选产品</button>
+        <button class="btn ghost" id="inspectBtn">INSPECT</button>
+        <button class="btn" id="exportBtn">EXPORT JSON</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tab on" data-tab="cpu">CPU <span class="c">02</span></button>
+      <button class="tab" data-tab="gpu">GPU <span class="c">02</span></button>
+      <button class="tab" data-tab="soc">SOC <span class="c">02</span></button>
+      <button class="tab" data-tab="cross">CROSS <span class="c">02</span></button>
+      <span class="sp"></span>
+      <div class="metric" id="metricBox">
+        <span>METRIC</span>
+        <div class="opts">
+          <button class="on" data-metric="overall">OVERALL</button>
+          <button data-metric="graphics">GRAPHICS</button>
+          <button data-metric="cpu">CPU</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="warnbar" id="warnbar">
+      <svg viewBox="0 0 256 256"><path d="M236.8,188.1,149.35,36.2h0a24.76,24.76,0,0,0-42.7,0L19.2,188.1a23.51,23.51,0,0,0,0,23.7A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.2A23.51,23.51,0,0,0,236.8,188.1ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></svg>
+      <div><b>跨平台对比</b><span> 仅使用 Geekbench 6 单核/多核（同一 workload）。散热、功耗墙与调度差异很大，结果仅供参考，不等于实际体验。</span></div>
+    </div>
+
+    <div class="workspace">
+      <div class="graphwrap">
+        <div class="graphbar">
+          <span>NODE GRAPH</span><b id="nodeCount">7 nodes</b><span>/</span><b id="edgeCount">8 edges</b>
+          <span class="sp"></span>
+          <span id="graphHint">selection drives inspector</span>
+          <span class="zoom">100%</span>
+        </div>
+        <div class="graph" id="graph">
+          <svg class="wires" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M170,52 H210 V52 H270"/>
+            <path d="M170,184 H210 V184 H270"/>
+            <path d="M438,52 H470 V112 H475"/>
+            <path d="M438,184 H470 V112 H475"/>
+            <path d="M643,112 H670"/>
+            <path class="hot" d="M810,112 H835"/>
+            <path d="M643,112 H655"/>
+            <circle cx="270" cy="52" r="2" fill="#61707e"/>
+            <circle cx="270" cy="184" r="2" fill="#61707e"/>
+            <circle cx="475" cy="112" r="2" fill="#61707e"/>
+            <circle cx="670" cy="112" r="2" style="fill:var(--accent)"/>
+          </svg>
+
+          <div class="node product p1 sel" data-node="amd" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">SRC</span> AMD|9800X3D</div>
+            <div class="nt">Ryzen 7 9800X3D</div>
+            <div class="nv">8C/16T · 4nm · 120W</div>
+            <div class="nf"><span>tier 2</span><span>GB6 3295 / 18650</span></div>
+          </div>
+
+          <div class="node product p2" data-node="intel" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">SRC</span> INTEL|285K</div>
+            <div class="nt">Core Ultra 9 285K</div>
+            <div class="nv">24C/24T · 3nm · 125W</div>
+            <div class="nf"><span>tier 1</span><span>GB6 2813 / 25658</span></div>
+          </div>
+
+          <div class="node extract e1" data-node="extract" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">FX</span> EXTRACT</div>
+            <div class="nt">GB6 single / multi</div>
+            <div class="nv"><b>3295</b> <span style="color:var(--ink-3)">/</span> <b>18650</b></div>
+            <div class="nf"><span>window 25 chars</span><span>guard on</span></div>
+          </div>
+
+          <div class="node extract e2" data-node="extract" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">FX</span> EXTRACT</div>
+            <div class="nt">GB6 single / multi</div>
+            <div class="nv"><b>2813</b> <span style="color:var(--ink-3)">/</span> <b>25658</b></div>
+            <div class="nf"><span>official page</span><span>tier 1</span></div>
+          </div>
+
+          <div class="node fuse" data-node="fuse" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">FU</span> FUSE</div>
+            <div class="nt">tier preference</div>
+            <div class="nv">chosen <b>8</b> <span style="color:var(--ink-3)">/</span> conflicts <b style="color:var(--warn)">2</b></div>
+            <div class="nf"><span>distinct 11</span><span>conf 0.7</span></div>
+          </div>
+
+          <div class="node score" data-node="score" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">SC</span> SCORE</div>
+            <div class="nt">bench-v1.1</div>
+            <div class="nv">perf <b>83.6</b> <span style="color:var(--ink-3)">vs</span> <b>94.2</b></div>
+            <div class="nf"><span>40 / 60 weights</span><span>group max 100</span></div>
+          </div>
+
+          <div class="node verdict" data-node="verdict" tabindex="0">
+            <span class="port in"></span><span class="port out"></span>
+            <div class="nh"><span class="tag">OUT</span> VERDICT</div>
+            <div class="nt" id="verdictNode">多核 Intel +37.6%</div>
+            <div class="nv" id="verdictNode2">单核 AMD +17.1%</div>
+            <div class="nf"><span>guarded reply</span><span>SSE</span></div>
+          </div>
+
+          <div class="legend"><span><i></i>dependency</span><span><i class="acc"></i>selected path</span></div>
+        </div>
+      </div>
+
+      <div class="matrix">
+        <div class="mhead">
+          <h2>PARAMETER MATRIX</h2>
+          <span class="badge" id="rowCount">8 rows · 2 products</span>
+          <span class="sp"></span>
+          <span class="hint" id="matrixHint">click row → evidence</span>
+        </div>
+        <div class="mwrap" id="dataPane">
+          <table id="matrixTable">
+            <thead id="thead"></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="state" id="stateEmpty">
+          <div class="inner">
+            <svg class="ico" viewBox="0 0 256 256"><path fill="currentColor" d="M232,48H16a8,8,0,0,0-8,8V208a8,8,0,0,0,16,0V192H40v16a8,8,0,0,0,16,0V192H72v16a8,8,0,0,0,16,0V192h16v16a8,8,0,0,0,16,0V192H232a16,16,0,0,0,16-16V64A16,16,0,0,0,232,48Zm0,128H24V64H232Zm-56-16a40,40,0,1,0-40-40A40,40,0,0,0,176,160Zm-24-40a23.74,23.74,0,0,1,2.35-10.34l32,32A23.74,23.74,0,0,1,176,144,24,24,0,0,1,152,120Z"/></svg>
+            <b id="emptyTitle">GRAPHICS 口径没有覆盖这两张卡</b>
+            <p id="emptyDesc">RTX 5080 的 <code>time_spy.graphics</code> 因与 overall 不匹配已删除，RX 9070 XT 本身没有图形分。按「宁缺勿错」返回 <code>null</code>，不拿综合分冒充。</p>
+            <button class="btn" data-metric="overall">切回 OVERALL</button>
+          </div>
+        </div>
+        <div class="state" id="stateLoading">
+          <div class="inner" style="width:100%;max-width:560px">
+            <div class="skel"><i></i><i></i><i></i><i></i></div>
+            <p style="text-align:left;width:100%;padding:0 16px">PIPELINE RUNNING · MCP compare_products · 等待 fuse / score 返回…</p>
+          </div>
+        </div>
+        <div class="state" id="stateError">
+          <div class="inner">
+            <svg class="ico" viewBox="0 0 256 256"><path fill="currentColor" d="M236.8,188.1,149.35,36.2h0a24.76,24.76,0,0,0-42.7,0L19.2,188.1a23.51,23.51,0,0,0,0,23.7A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.2A23.51,23.51,0,0,0,236.8,188.1ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></svg>
+            <b>PIPELINE 请求失败</b>
+            <p>检查 <code>p3v2-backend</code> / <code>p3v2-redis</code> 是否在运行，或产品名是否可解析；点「重试」会重新走 scan_graph。</p>
+            <button class="btn" id="retryBtn">重试 CONNECT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右检查器 -->
+  <aside class="inspect">
+    <div class="ihead"><h2>INSPECTOR</h2><span class="id" id="selId">amd|ryzen-7-9800x3d</span></div>
+    <div class="itabs">
+      <button class="on" data-ipane="node">NODE</button>
+      <button data-ipane="evidence">EVIDENCE</button>
+      <button data-ipane="trace">MCP</button>
+    </div>
+
+    <div class="ipane on" id="ip-node">
+      <div class="iblock">
+        <div class="k">Selected object</div>
+        <div class="title" id="insTitle">Ryzen 7 9800X3D</div>
+        <div class="desc" id="insDesc">CPU source node · Geekbench 6 / 3DMark fact carrier</div>
+      </div>
+      <div class="qbox" id="insQuality" hidden></div>
+      <div class="iblock">
+        <div class="k">Parameters</div>
+        <dl class="kv" id="insKv">
+          <dt>product_id</dt><dd>amd|ryzen-7-9800x3d</dd>
+          <dt>kind</dt><dd>cpu</dd>
+          <dt>node</dt><dd class="num">4 nm</dd>
+          <dt>cores</dt><dd class="num">8C / 16T</dd>
+          <dt>tdp</dt><dd class="num">120 W</dd>
+          <dt>GB6 single</dt><dd class="num">3295</dd>
+          <dt>GB6 multi</dt><dd class="num">18650</dd>
+          <dt>coverage</dt><dd class="num">75%</dd>
+        </dl>
+      </div>
+      <div class="iblock">
+        <div class="k">Validation</div>
+        <div class="ev">
+          <div class="top"><span class="tier t2">TIER 2</span><span class="mono" style="font-size:9px;color:var(--ink-3)">manual calibration</span></div>
+          <div class="url">notebookcheck.net/AMD-Ryzen-7-9800X3D-makes-Geekbench-debut…</div>
+          <blockquote>“It scores 3,295 and 18,650 in Geekbench 6.2's single and multi-core tests.”</blockquote>
+          <div class="hash">span 0f4c…9a21 · confidence 0.70</div>
+        </div>
+      </div>
+      <div class="inote">节点 ID 与 MCP 返回一致；GB6 单/多核是仅有的跨平台可比字段。</div>
+    </div>
+
+    <div class="ipane" id="ip-evidence">
+      <div class="iblock">
+        <div class="k">Evidence chain</div>
+        <div class="desc" style="margin-bottom:8px">2 条冲突：285K 官方页单条提交 vs 评测站均值。fuse 取 tier 更高的一条，但把冲突计数带到响应里。</div>
+        <div class="ev">
+          <div class="top"><span class="tier t1">TIER 1</span><span class="mono" style="font-size:9px;color:var(--ink-3)">browser.geekbench.com</span></div>
+          <div class="url">/processors/intel-core-ultra-9-285k · 146 chars</div>
+          <blockquote>“CPU Benchmark Scores 2813 Single-Core … 25658 Multi-Core”</blockquote>
+          <div class="hash">hash 5c1d…e8a0 · 2026-11-17</div>
+        </div>
+      </div>
+      <div class="iblock">
+        <div class="k">Rejected</div>
+        <div class="ev">
+          <div class="top"><span class="tier t0">REJECT</span><span class="mono" style="font-size:9px;color:var(--ink-3)">CPU-Z mixed page</span></div>
+          <div class="url">numbers preceded by “CPU-Z” inside 90 chars → dropped</div>
+          <blockquote>test_geekbench_page_ignores_cpu_z_numbers</blockquote>
+        </div>
+      </div>
+      <div class="inote">证据按 product_id 归属；跨产品污染仍靠产品名弱约束，未做 span 级实体绑定。</div>
+    </div>
+
+    <div class="ipane" id="ip-trace">
+      <div class="iblock">
+        <div class="k">Last MCP call</div>
+        <div class="trace">POST <span style="color:var(--ink-2)">http://p3v2-mcp:8000/mcp</span>
+tool  compare_products
+args  {"products":["9800X3D","285K"],"kind":"cpu"}
+time  <span class="ok">41.8 ms</span>
+rows  2 products / 8 facts</div>
+      </div>
+      <div class="iblock">
+        <div class="k">Cache</div>
+        <div class="trace">key 2.1|bench-v1.1|cpu|None|overall|[amd…,intel…]
+ttl  86400s
+hit  <span class="warn">false</span>  (comparisons cleared)</div>
+      </div>
+      <div class="iblock">
+        <div class="k">Pipeline stages</div>
+        <div class="trace">ingest   4 queries      <span class="ok">ok</span>
+extract  31 facts      <span class="ok">ok</span>
+fuse     8 chosen      <span class="warn">2 conflicts</span>
+score    3 dimensions  <span class="ok">ok</span>
+narrate  1 reply       <span class="ok">ok</span></div>
+      </div>
+      <div class="inote">MCP 服务端四工具：compare_products / get_product_facts / search_products / benchmark_ranking。</div>
+    </div>
+
+    <section class="agent">
+      <div class="ah"><span class="led"></span><b>PRESALE AGENT</b><span class="st"><span id="agentModel">Qwen4 35B-A3B · 本地</span>
+        <button class="fold" id="agentReset" type="button" title="新会话">↺</button>
+        <button class="fold" id="agentToggle" type="button" title="折叠 / 展开">−</button></span></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="followups" id="followups"></div>
+      <div class="netbar" id="netBar" title="联网 MCP 开关">
+        <span class="netlabel">联网 MCP</span>
+        <button class="net-switch" id="netSwitch" type="button" role="switch" aria-checked="true" aria-label="联网 MCP 开关"></button>
+        <span class="netstate" id="netState">ON · 模型先答，不足再联网</span>
+      </div>
+      <div class="composer">
+        <input id="chatInput" placeholder="问跑分、口径或来源… 例如：手机SOC，8EE6和8E5对比" aria-label="问 Agent">
+        <button id="sendBtn" type="button" aria-label="发送">
+          <svg viewBox="0 0 256 256"><path d="M232,32,24,120a8,8,0,0,0,0,15l64,22,22,64a8,8,0,0,0,15,0L232,32Zm-45.7,13.7L103,128.9,51.6,111Zm-58.5,135-17.5-49.2,116.4-82.4Z"/></svg>
+        </button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- 底部状态 -->
+  <footer class="foot">
+    <span><span class="dot"></span>RUN <b id="footRun">LIVE</b> COMPLETE</span>
+    <span>ELAPSED <b id="footElapsed">2.41s</b></span>
+    <span>CACHE <b id="footCache">MISS</b></span>
+    <span>SCHEMA <b id="footSchema">2.1</b></span>
+    <span>WEIGHTS <b id="footWeights">bench-v1.1</b></span>
+    <span class="sp"></span>
+    <span><a href="#" id="mcpLink">MCP http://127.0.0.1:12415/mcp</a></span>
+    <span>UTF-8 · <span id="footViewport">1440×900</span></span>
+  </footer>
+</div>
+
+<div class="scrim" id="pickScrim"></div>
+<div class="modal" id="pickModal" style="width:min(680px,94vw);max-height:82vh;padding:16px;display:flex;flex-direction:column">
+  <h3 style="margin-bottom:10px">从库里选产品 · P3 PG 严格信源</h3>
+  <div class="desc" style="font-size:11px;color:var(--ink-3);margin-bottom:10px;line-height:1.6">
+    只读 P3 数据库（tier≤2 · conf≥0.7 且带 source_url / evidence_span 才计入「严格信源」）。选 2–4 个产品开始对比（最多 4 款）；库里没有的新品直接在右下角 Agent 里问，P3 会自动检索并入库。
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:10px;flex:none">
+    <input id="pickQuery" placeholder="搜型号 / 品牌 / 品类…" aria-label="搜索产品"
+      style="flex:1;min-width:0;height:32px;background:var(--panel-2);border:1px solid var(--line-2);padding:0 10px;color:var(--ink-1);font-size:12px">
+    <select id="pickKind" aria-label="品类筛选"
+      style="height:32px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink-1);font-size:12px;padding:0 8px">
+      <option value="">全部品类</option>
+      <option value="cpu">CPU</option>
+      <option value="gpu">GPU</option>
+      <option value="soc">手机 SoC</option>
+    </select>
+  </div>
+  <div id="pickList" style="overflow:auto;border:1px solid var(--line);min-height:160px;max-height:46vh;flex:1"></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex:none">
+    <span id="pickCount" style="color:var(--ink-3);font-size:11px;font-family:var(--mono)">已选 0 / 4</span>
+    <span style="flex:1"></span>
+    <button class="btn" id="pickCancel" type="button">取消</button>
+    <button class="btn primary" id="pickRun" type="button" disabled>开始对比</button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal">
+  <h3>SOURCE CONFLICTS / 2</h3>
+  <div class="row"><span>intel|core-ultra-9-285k</span><b>GB6 single 2813 · tier1 官方页</b></div>
+  <div class="row"><span>intel|core-ultra-9-285k</span><b>GB6 single 3420 · tier2 评测值（未选）</b></div>
+  <p style="color:var(--ink-3);font-size:10.5px;margin-top:10px;line-height:1.6">
+    同一字段两条候选，fuse 取 tier 更高的一条；冲突数随响应返回，P4 会在回答末尾提示。
+  </p>
+  <div class="acts"><button class="btn" data-close>关闭</button><button class="btn primary" data-close>保留 tier1</button></div>
+</div>
+
+<script>window.P3_LANG = 'mixed';</script>
+<script src="/bench/assets/bench.js?v=__P3_ASSET_V__"></script>
+</body>
+</html>
+
+
+
+

@@ -1,17 +1,37 @@
-# Environment
+# Environment / secrets（真实密钥禁止入库）
 .env
+.env.*
+!.env.example
+
+# Python
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# Database
+# Local databases / runtime artifacts
 *.db
+*.sqlite3
+*.log
+logs/
+tmp/
 
-# Node
+# Node（仅归档的 v1 前端会用到）
 node_modules/
 dist/
 .vite/
 
-# IDE
+# OS / IDE
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+
+# Archive artifacts（历史归档仍保留在本地，避免大体积产物进入版本库）
+archive/ui-design-runs/
+archive/legacy-v1/frontend/node_modules/
+archive/legacy-v1/frontend/dist/

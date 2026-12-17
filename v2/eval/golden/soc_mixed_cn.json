@@ -1,0 +1,12 @@
+{
+  "id": "soc-snapdragon",
+  "url": "https://www.notebookcheck.net/Snapdragon-8-Elite.123456.0.html",
+  "title": "Snapdragon 8 Elite benchmark",
+  "content": "Geekbench 6: 单核 3050 分，多核 9600 分。安兔兔 v11 总分 3084263。这颗 SoC 采用 3nm 工艺。上一代 Geekbench 5 单核成绩为 1500，不计入本次对比。",
+  "expect": {
+    "bench.gb6.single": 3050,
+    "bench.gb6.multi": 9600,
+    "bench.antutu.v11": 3084263,
+    "spec.node_nm": 3
+  }
+}

@@ -1,0 +1,88 @@
+services:
+  db:
+    image: docker.m.daocloud.io/pgvector/pgvector:pg16
+    container_name: p3v2-pg
+    environment:
+      POSTGRES_USER: p3
+      POSTGRES_PASSWORD: p3pass
+      POSTGRES_DB: p3v2
+    ports:
+      - "127.0.0.1:12503:5432"   # P3 专用：125+项目号（12504 已给 P4）
+    volumes:
+      - p3v2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p3 -d p3v2"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: p3v2-backend:1.0
+    container_name: p3v2-backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p3:p3pass@db:5432/p3v2
+      REDIS_URL: redis://redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # 访问宿主 Strata 的 Qwen4（47832）
+    ports:
+      - "0.0.0.0:12303:8000"   # 新版工作台 / 浅色 / 老版 /old（12304 已给 P4）
+      - "127.0.0.1:12703:8000" # V2 API / Swagger
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Redis：P3 专用 L2 扫描缓存 / 聊天会话上下文 / 最近运行记录（126+项目号）
+  redis:
+    image: docker.m.daocloud.io/library/redis:7-alpine
+    container_name: p3v2-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:12603:6379"   # P3 专用：126+项目号（12604 已给 P4）
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # P3 → P4 的 MCP 入口：同镜像，只换启动命令，复用 DB 与 agent
+  mcp:
+    image: p3v2-backend:1.0
+    container_name: p3v2-mcp
+    command: ["python", "-m", "app.mcp_server"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p3:p3pass@db:5432/p3v2
+      REDIS_URL: redis://redis:6379/0
+      MCP_PORT: "8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:12415:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  p3v2_pgdata:

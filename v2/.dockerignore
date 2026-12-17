@@ -1,0 +1,21 @@
+# 仅保留运行镜像需要的文件（backend/app、backend/web、agent、requirements.txt）
+.git/
+.gitignore
+.env
+.env.*
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+frontend/
+docs/
+tests/
+eval/
+scripts/
+README.md
+CONTRIBUTING.md
+pytest.ini
+*.md
+tests/fixtures/*.db

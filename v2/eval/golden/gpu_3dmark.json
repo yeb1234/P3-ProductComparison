@@ -1,0 +1,12 @@
+{
+  "id": "gpu-rtx5080",
+  "url": "https://www.techpowerup.com/review/asus-geforce-rtx-5080/",
+  "title": "GeForce RTX 5080 review",
+  "content": "In 3DMark Steel Nomad the card scores 7850 points. Time Spy is reported at 24500 points. The board carries 16GB GDDR7 and a TDP of 360W.",
+  "expect": {
+    "bench.3dmark.steel_nomad.overall": 7850,
+    "bench.3dmark.time_spy.overall": 24500,
+    "spec.vram_gb": 16,
+    "spec.tdp_w": 360
+  }
+}

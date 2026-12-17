@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    image: p3-compare-backend:1.0
+    container_name: p3-compare-backend
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # 复用项目已有的 SQLite 数据（宿主文件，读写直连）
+      - ./backend/products.db:/app/products.db
+    ports:
+      - "127.0.0.1:12703:8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8001/api/health', timeout=3).status == 200 else sys.exit(1)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    image: p3-compare-frontend:1.0
+    container_name: p3-compare-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "0.0.0.0:12304:80"
+    restart: unless-stopped

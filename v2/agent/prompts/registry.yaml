@@ -1,0 +1,22 @@
+version: 1
+
+# 提示词资源独立存放并按版本迭代：改提示词 = 新增 v2 目录 + 改 defaults 指针，
+# 旧的 v1 原样保留可回滚；每次运行把 version + sha256 记进 run_traces。
+
+defaults:
+  extract_facts: v1
+  verdict: v1
+
+prompts:
+  extract_facts:
+    description: 规则抽不到 GB6 / 3DMark 时，用 LLM 从检索正文补抽事实
+    v1:
+      file: v1/extract_facts.md
+      model: any
+      sha256: ""          # 留空表示首次运行由 loader 计算；填上即开启漂移校验
+  verdict:
+    description: 生成对比结论（只允许引用已落库事实）
+    v1:
+      file: v1/verdict.md
+      model: any
+      sha256: ""
